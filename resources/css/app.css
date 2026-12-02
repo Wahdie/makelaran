@@ -1,0 +1,405 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Ensure hidden elements are always suppressed from pointer events and layout */
+.hidden {
+    display: none !important;
+}
+
+/* Custom dark mode styling for smooth theme switching ("Hitam Pekat & Hijau Berkontras Tinggi") */
+.dark body {
+    background-color: #070b12 !important; /* Deep Midnight Obsidian Black */
+    color: #f8fafc !important;
+}
+
+/* Header & Top Bar */
+.dark header,
+.dark header .bg-white {
+    background-color: #0c1322 !important;
+    border-color: #1e293b !important;
+}
+
+/* Elevated Surfaces (Cards, Tables, Panels, Modals, Dropdowns) */
+.dark .bg-white {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    border-color: #1e293b !important;
+}
+
+/* Recessed / Secondary Containers, Table Stripes & Footers */
+.dark .bg-slate-50,
+.dark .bg-slate-50\/50,
+.dark .bg-slate-50\/70,
+.dark .bg-slate-50\/80,
+.dark .bg-slate-50\/90,
+.dark .bg-gray-50,
+.dark .bg-gray-50\/50,
+.dark .bg-gray-50\/70 {
+    background-color: #090e1a !important;
+    border-color: #1e293b !important;
+}
+
+.dark .bg-slate-100,
+.dark .bg-gray-100 {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+
+.dark .bg-\[\#cbd5e1\],
+.dark .bg-\[\#cbd5e1\]\/60 {
+    background-color: #1e293b !important;
+    color: #cbd5e1 !important;
+}
+
+/* Primary Action Buttons (Tambah Pembelian, Tambah Penjualan, Simpan, Cetak Struk) */
+.dark .bg-\[\#0F6E56\],
+.dark .bg-\[\#0f6e56\] {
+    background-color: #059669 !important; /* Vibrant, Solid Emerald 600 */
+    color: #ffffff !important;
+    border-color: #059669 !important;
+}
+
+.dark .hover\:bg-\[\#085041\]:hover,
+.dark .hover\:bg-\[\#085041\]\/90:hover,
+.dark .hover\:bg-\[\#0f6e56\]:hover {
+    background-color: #10b981 !important; /* Luminous Emerald 500 on hover */
+    color: #ffffff !important;
+}
+
+/* Table Headers (Pembelian, Penjualan, Modal Details) */
+.dark thead.bg-\[\#0F6E56\],
+.dark thead.bg-\[\#0f6e56\] {
+    background-color: #064e3b !important; /* Rich Dark Emerald Header */
+    color: #ffffff !important;
+    border-bottom: 2px solid #059669 !important;
+}
+
+/* Green Highlight Cards (Saldo Awal, Saldo Akhir) & Approved Badges */
+.dark .bg-\[\#E1F5EE\],
+.dark .bg-\[\#e1f5ee\] {
+    background-color: rgba(5, 150, 105, 0.18) !important; /* Deep Emerald Glow */
+    border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+.dark .border-\[\#5DCAA5\],
+.dark .border-\[\#5dcaa5\] {
+    border-color: rgba(16, 185, 129, 0.45) !important;
+}
+
+/* Green Text & Luminous Indicators */
+.dark .text-\[\#0F6E56\],
+.dark .text-\[\#0f6e56\] {
+    color: #34d399 !important; /* Radiant Emerald 400 */
+}
+
+/* Card Label Text inside Saldo Awal & Saldo Akhir */
+.dark .text-\[\#085041\],
+.dark .text-\[\#085041\] {
+    color: #6ee7b7 !important; /* Crisp Mint 300 - High Contrast (14:1) */
+}
+
+/* Focus Rings for Inputs & Buttons */
+.dark .focus\:ring-\[\#0F6E56\]:focus {
+    --tw-ring-color: rgba(16, 185, 129, 0.4) !important;
+}
+.dark .focus\:border-\[\#0F6E56\]:focus {
+    border-color: #10b981 !important;
+}
+
+/* Amber / Pending Badges */
+.dark .bg-\[\#FEF3C7\],
+.dark .bg-\[\#fef3c7\] {
+    background-color: rgba(217, 119, 6, 0.2) !important;
+}
+.dark .text-\[\#92400E\],
+.dark .text-\[\#92400e\] {
+    color: #fbbf24 !important; /* Amber 400 */
+}
+.dark .border-\[\#FCD34D\],
+.dark .border-\[\#fcd34d\] {
+    border-color: rgba(245, 158, 11, 0.4) !important;
+}
+
+/* Amber / Warning Alert Banner */
+.dark .bg-amber-50 {
+    background-color: rgba(217, 119, 6, 0.15) !important;
+}
+.dark .border-amber-200 {
+    border-color: rgba(245, 158, 11, 0.35) !important;
+}
+.dark .bg-amber-100 {
+    background-color: rgba(217, 119, 6, 0.3) !important;
+}
+.dark .text-amber-800 {
+    color: #fbbf24 !important;
+}
+.dark .text-amber-900,
+.dark .text-amber-950 {
+    color: #fde68a !important;
+}
+
+/* Empty Archive Banner */
+.dark .bg-slate-50 {
+    background-color: rgba(30, 41, 59, 0.5) !important;
+}
+.dark .border-slate-200 {
+    border-color: rgba(51, 65, 85, 0.6) !important;
+}
+.dark .bg-slate-200 {
+    background-color: rgba(71, 85, 105, 0.5) !important;
+}
+.dark .text-slate-600 {
+    color: #cbd5e1 !important;
+}
+.dark .text-slate-700 {
+    color: #e2e8f0 !important;
+}
+
+/* Red / Negative Text */
+.dark .text-red-600 {
+    color: #f87171 !important; /* Vibrant Red 400 */
+}
+
+/* Text Hierarchy (High Contrast) */
+.dark .text-slate-900,
+.dark .text-gray-900,
+.dark .text-slate-800,
+.dark .text-gray-800 {
+    color: #f8fafc !important; /* Pure White / Slate 50 */
+}
+
+.dark .text-slate-700,
+.dark .text-gray-700 {
+    color: #e2e8f0 !important; /* Slate 200 */
+}
+
+.dark .text-slate-600,
+.dark .text-gray-600 {
+    color: #cbd5e1 !important; /* Slate 300 */
+}
+
+.dark .text-slate-500,
+.dark .text-gray-500,
+.dark .text-slate-400,
+.dark .text-gray-400 {
+    color: #94a3b8 !important; /* Slate 400 (5.5:1 contrast) */
+}
+
+.dark .text-gray-300 {
+    color: #64748b !important;
+}
+
+/* Borders & Dividers */
+.dark .border-slate-300,
+.dark .border-slate-200,
+.dark .border-slate-200\/80,
+.dark .border-slate-200\/60,
+.dark .border-slate-100,
+.dark .border-gray-300,
+.dark .border-gray-200,
+.dark .border-gray-100 {
+    border-color: #1e293b !important;
+}
+
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #1e293b !important;
+}
+
+/* Hover Rows & Links */
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-50\/80:hover,
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-gray-50\/70:hover {
+    background-color: #162032 !important; /* Subtle luminous row hover */
+}
+
+.dark .hover\:text-\[\#0F6E56\]:hover,
+.dark .hover\:text-\[\#0f6e56\]:hover {
+    color: #34d399 !important;
+}
+
+/* Form Controls */
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark select {
+    background-color: #070b12 !important; /* Deep black input field */
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+.dark input:not([type="checkbox"]):not([type="radio"]):focus,
+.dark select:focus {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25) !important;
+}
+
+.dark input:disabled,
+.dark .bg-slate-200\/80 {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    color: #64748b !important;
+}
+
+.dark input[type="file"]::file-selector-button {
+    background-color: rgba(5, 150, 105, 0.25) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(16, 185, 129, 0.4) !important;
+}
+
+/* Red / Danger Badges & Alerts (Tutup Buku, etc.) */
+.dark .bg-red-50,
+.dark .bg-red-50\/80 {
+    background-color: rgba(239, 68, 68, 0.15) !important;
+}
+.dark .text-red-700 {
+    color: #fca5a5 !important;
+}
+.dark .border-red-200,
+.dark .border-red-300 {
+    border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+/* SweetAlert2 Dialogs & Toasts in Dark Mode */
+.dark .swal2-popup {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    border: 1px solid #1e293b !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.7), 0 8px 10px -6px rgba(0, 0, 0, 0.6) !important;
+}
+.dark .swal2-title {
+    color: #f8fafc !important;
+}
+.dark .swal2-html-container {
+    color: #cbd5e1 !important;
+}
+.dark .swal2-input,
+.dark .swal2-textarea {
+    background-color: #070b12 !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+/* Footer */
+.dark footer {
+    background-color: #0c1322 !important;
+    border-color: #1e293b !important;
+    color: #94a3b8 !important;
+}
+
+/* Micro-interactions & Smooth Animation Utilities */
+@keyframes modalBackdropIn {
+    0% {
+        opacity: 0;
+        backdrop-filter: blur(0px);
+        -webkit-backdrop-filter: blur(0px);
+    }
+    100% {
+        opacity: 1;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+}
+
+@keyframes modalBackdropOut {
+    0% {
+        opacity: 1;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+    100% {
+        opacity: 0;
+        backdrop-filter: blur(0px);
+        -webkit-backdrop-filter: blur(0px);
+    }
+}
+
+/* Rich, energetic spring-rise entrance with overshoot bounce */
+@keyframes modalCardPopIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.88) translateY(28px);
+    }
+    68% {
+        opacity: 1;
+        transform: scale(1.025) translateY(-4px);
+    }
+    85% {
+        transform: scale(0.995) translateY(1px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes modalCardPopOut {
+    0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.88) translateY(18px);
+    }
+}
+
+/* Modal Overlay Container */
+.modal-backdrop-anim {
+    animation: modalBackdropIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.modal-backdrop-anim.is-closing {
+    animation: modalBackdropOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Modal Inner Card */
+.modal-card-anim {
+    animation: modalCardPopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.modal-backdrop-anim.is-closing .modal-card-anim {
+    animation: modalCardPopOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Fallback legacy modal class */
+.modal-animate-in {
+    animation: modalCardPopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeInUp {
+    0% {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.card-lift {
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+}
+.dark .card-lift:hover {
+    box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+}
