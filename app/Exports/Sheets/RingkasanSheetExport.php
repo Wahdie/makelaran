@@ -3,7 +3,6 @@
 namespace App\Exports\Sheets;
 
 use App\Models\LaporanHarian;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -44,25 +43,13 @@ class RingkasanSheetExport implements FromArray, ShouldAutoSize, WithHeadings, W
             ];
         }
 
-        $totalPembelian = (float) $laporan->pembelian()->sum('harga_total');
-        $totalPenjualan = (float) DB::connection('db_makelaran')
-            ->table('nota_item')
-            ->join('nota_penjualan', 'nota_item.nota_penjualan_id', '=', 'nota_penjualan.id')
-            ->where('nota_penjualan.laporan_harian_id', $laporan->id)
-            ->sum('nota_item.total');
+        $totalPembelian = $laporan->hitungTotalPembelian();
+        $totalPenjualan = $laporan->hitungTotalPenjualan();
+        $ringkasan = $laporan->hitungRingkasanDenganTotal($totalPembelian, $totalPenjualan);
 
-        $labaRugi = $totalPenjualan - $totalPembelian;
-        $labaPenjualan = max(0, $labaRugi);
-        $rugiPenjualan = max(0, -$labaRugi);
-
-        $saldoAkhir = (float) $laporan->saldo_awal
-            + (float) $laporan->tambahan_modal
-            + (float) $laporan->pinjam_modal_kasir
-            + $labaPenjualan
-            - $rugiPenjualan
-            - (float) $laporan->setor_laba_mkl
-            - (float) $laporan->setor_modal_mkl
-            + (float) $laporan->pembulatan;
+        $labaPenjualan = $ringkasan['laba'];
+        $rugiPenjualan = $ringkasan['rugi'];
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
         return [
             ['Tanggal Laporan', $this->tanggal],

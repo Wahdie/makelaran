@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExportController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\RekapController;
+use App\Http\Controllers\Admin\TutupBukuController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HarianController;
 use App\Http\Controllers\NotaController;
@@ -53,3 +59,38 @@ Route::middleware(['auth.makelaran'])->group(function () {
 Route::get('/verifikasi/laporan/{id}', [HarianController::class, 'verifikasiDokumen'])
     ->middleware('throttle:60,1')
     ->name('harian.verifikasi');
+
+// =========================================================================
+// DASHBOARD ADMIN (Accounting — Read-Only, Guard `admin` + RBAC db_wamb)
+// =========================================================================
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AdminAuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('login.submit');
+    Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
+
+    Route::middleware(['auth.admin', 'admin.access'])->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/data', [LaporanController::class, 'data'])->name('laporan.data');
+        Route::get('/laporan/{id}', [LaporanController::class, 'show'])->whereNumber('id')->name('laporan.show');
+        Route::get('/laporan/{id}/print', [LaporanController::class, 'print'])->whereNumber('id')->name('laporan.print');
+        Route::get('/laporan/{id}/export-harian', [LaporanController::class, 'exportHarian'])
+            ->whereNumber('id')
+            ->middleware('throttle:20,1')
+            ->name('laporan.exportHarian');
+        Route::get('/pembelian/{id}/attachment', [LaporanController::class, 'attachment'])
+            ->whereNumber('id')
+            ->name('pembelian.attachment');
+        Route::get('/tutup-buku', [TutupBukuController::class, 'index'])->name('tutup-buku.index');
+        Route::get('/tutup-buku/data', [TutupBukuController::class, 'data'])->name('tutup-buku.data');
+        Route::get('/rekap', [RekapController::class, 'index'])->name('rekap.index');
+        Route::get('/export', [ExportController::class, 'export'])
+            ->middleware('throttle:20,1')
+            ->name('export');
+        Route::get('/export/bulanan', [ExportController::class, 'exportBulanan'])
+            ->middleware('throttle:20,1')
+            ->name('export.bulanan');
+    });
+});

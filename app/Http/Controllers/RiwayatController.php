@@ -94,20 +94,10 @@ class RiwayatController extends Controller
             if ($lap) {
                 $totalBeli = (float) ($pembelianSums[$lap->id] ?? 0);
                 $totalJual = (float) ($penjualanSums[$lap->id] ?? 0);
-                $labaRugi = $totalJual - $totalBeli;
-                $laba = max(0, $labaRugi);
-                $rugi = max(0, -$labaRugi);
-
+                $ringkasan = $lap->hitungRingkasanDenganTotal($totalBeli, $totalJual);
+                $labaRugi = $ringkasan['laba_rugi'];
                 $saldoAwal = (float) $lap->saldo_awal;
-
-                $saldoAkhir = $saldoAwal
-                    + (float) $lap->tambahan_modal
-                    + (float) $lap->pinjam_modal_kasir
-                    + $laba
-                    - $rugi
-                    - (float) $lap->setor_laba_mkl
-                    - (float) $lap->setor_modal_mkl
-                    + (float) $lap->pembulatan;
+                $saldoAkhir = $ringkasan['saldo_akhir'];
 
                 $runningSaldo = $saldoAkhir;
 

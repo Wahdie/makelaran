@@ -31,9 +31,15 @@ class LaporanMakelaranExport implements Export, WithMultipleSheets
 
     protected bool $isDaily = false;
 
-    public function __construct(string|Carbon|int $dateOrMonth, ?int $tahun = null, ?string $kodeToko = null, ?string $tanggal = null)
-    {
-        // Filter per toko — WAJIB: session('kode_toko')
+    public function __construct(
+        string|Carbon|int $dateOrMonth,
+        ?int $tahun = null,
+        ?string $kodeToko = null,
+        ?string $tanggal = null,
+        ?string $namaToko = null,
+        ?string $namaTokoLengkap = null
+    ) {
+        // Filter per toko — WAJIB: session('kode_toko') atau parameter eksplisit
         $resolvedKodeToko = $kodeToko ?: session('kode_toko') ?: Auth::guard('makelaran')->user()?->kode_toko;
 
         if (empty($resolvedKodeToko)) {
@@ -63,11 +69,13 @@ class LaporanMakelaranExport implements Export, WithMultipleSheets
             }
         }
 
-        $this->namaToko = session('store_call')
+        $this->namaToko = $namaToko
+            ?? session('store_call')
             ?? Auth::guard('makelaran')->user()?->store_call
             ?? ('Toko '.$this->kodeToko);
 
-        $this->namaTokoLengkap = session('nama_toko')
+        $this->namaTokoLengkap = $namaTokoLengkap
+            ?? session('nama_toko')
             ?? Auth::guard('makelaran')->user()?->nama_toko
             ?? $this->namaToko;
     }

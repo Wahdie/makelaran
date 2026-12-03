@@ -158,12 +158,11 @@ class HarianController extends Controller
         // Kalkulasi in-memory dari relasi yang sudah dimuat (0 query tambahan)
         $totalPembelian = (float) $laporan->pembelian->sum('harga_total');
         $totalPenjualan = (float) $laporan->notaPenjualan->sum(fn ($nota) => (float) $nota->items->sum('total'));
+        $ringkasan = $laporan->hitungRingkasanDenganTotal($totalPembelian, $totalPenjualan);
 
-        $labaRugi = $totalPenjualan - $totalPembelian;
-        $labaPenjualan = max(0, $labaRugi);
-        $rugiPenjualan = max(0, -$labaRugi);
-
-        $saldoAkhir = $laporan->hitungSaldoAkhir();
+        $labaPenjualan = $ringkasan['laba'];
+        $rugiPenjualan = $ringkasan['rugi'];
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
         // Akumulasi total laba/rugi pada bulan yang sama secara efisien (hanya 2 query agregasi)
         $startOfMonth = $parsedCarbon->copy()->startOfMonth()->format('Y-m-d');
@@ -348,12 +347,12 @@ class HarianController extends Controller
             $laporan->load(['pembelian', 'notaPenjualan.items']);
         }
 
-        $totalPembelian = $laporan->hitungTotalPembelian();
-        $totalPenjualan = $laporan->hitungTotalPenjualan();
-        $labaRugi = $laporan->hitungLabaRugi();
-        $labaPenjualan = max(0, $labaRugi);
-        $rugiPenjualan = max(0, -$labaRugi);
-        $saldoAkhir = $laporan->hitungSaldoAkhir();
+        $totalPembelian = (float) $laporan->pembelian->sum('harga_total');
+        $totalPenjualan = (float) $laporan->notaPenjualan->sum(fn ($nota) => (float) $nota->items->sum('total'));
+        $ringkasan = $laporan->hitungRingkasanDenganTotal($totalPembelian, $totalPenjualan);
+        $labaPenjualan = $ringkasan['laba'];
+        $rugiPenjualan = $ringkasan['rugi'];
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
         $startOfMonth = Carbon::parse($tanggalParsed)->startOfMonth()->format('Y-m-d');
         $endOfMonth = Carbon::parse($tanggalParsed)->endOfMonth()->format('Y-m-d');
@@ -428,10 +427,10 @@ class HarianController extends Controller
             $totalPenjualan += (float) $nota->items->sum('total');
         }
 
-        // Kalkulasi laba/rugi
-        $labaRugi = $totalPenjualan - $totalPembelian;
-        $labaPenjualan = max(0, $labaRugi);
-        $rugiPenjualan = max(0, -$labaRugi);
+        // Kalkulasi laba/rugi dan saldo akhir memakai rumus tunggal model LaporanHarian
+        $ringkasan = $laporan->hitungRingkasanDenganTotal($totalPembelian, $totalPenjualan);
+        $labaPenjualan = $ringkasan['laba'];
+        $rugiPenjualan = $ringkasan['rugi'];
 
         // Total laba/rugi bulan berjalan untuk toko ini
         $startOfMonth = $cDate->copy()->startOfMonth()->format('Y-m-d');
@@ -450,7 +449,7 @@ class HarianController extends Controller
         $totalLabaRugiBulanIni = $jualBlnSums - $beliBlnSums;
 
         // Saldo akhir
-        $saldoAkhir = self::calculateSaldoAkhir($laporan);
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
         // Nama Toko & Kode Toko
         $namaToko = session('store_call') ?? $user?->store_call ?? ('Toko '.$kodeToko);
@@ -561,15 +560,12 @@ class HarianController extends Controller
 
         $docRef = DocumentSecurityService::generateDocumentReference($laporan);
 
-        $totalPembelian = (float) $laporan->pembelian()->sum('harga_total');
-        $totalPenjualan = (float) DB::connection('db_makelaran')
-            ->table('nota_item')
-            ->join('nota_penjualan', 'nota_item.nota_penjualan_id', '=', 'nota_penjualan.id')
-            ->where('nota_penjualan.laporan_harian_id', $laporan->id)
-            ->sum('nota_item.total');
+        $totalPembelian = $laporan->hitungTotalPembelian();
+        $totalPenjualan = $laporan->hitungTotalPenjualan();
+        $ringkasan = $laporan->hitungRingkasanDenganTotal($totalPembelian, $totalPenjualan);
 
-        $labaRugi = $totalPenjualan - $totalPembelian;
-        $saldoAkhir = self::calculateSaldoAkhir($laporan);
+        $labaRugi = $ringkasan['laba_rugi'];
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
         return view('harian.verifikasi', [
             'laporan' => $laporan,

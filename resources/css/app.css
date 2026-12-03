@@ -10,29 +10,40 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
-/* Ensure hidden elements are always suppressed from pointer events and layout */
-.hidden {
-    display: none !important;
+/* Ensure JS-toggled .hidden wins over base flex/grid/block on modals & panels without overriding dark:/responsive variants */
+@layer utilities {
+    .hidden.flex,
+    .hidden.inline-flex,
+    .hidden.grid,
+    .hidden.block,
+    .hidden.inline-block {
+        display: none;
+    }
 }
 
-/* Custom dark mode styling for smooth theme switching ("Hitam Pekat & Hijau Berkontras Tinggi") */
+/* Custom dark mode styling ("Graphite & Emerald" selaras Admin & Toko) */
 .dark body {
-    background-color: #070b12 !important; /* Deep Midnight Obsidian Black */
-    color: #f8fafc !important;
+    background-color: #0b0e14 !important;
+    color: #f4f4f5 !important;
 }
 
 /* Header & Top Bar */
+header.sticky {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
 .dark header,
 .dark header .bg-white {
-    background-color: #0c1322 !important;
-    border-color: #1e293b !important;
+    background-color: #0f131c !important;
+    border-color: #1e2433 !important;
 }
 
 /* Elevated Surfaces (Cards, Tables, Panels, Modals, Dropdowns) */
 .dark .bg-white {
-    background-color: #0f172a !important;
-    color: #f8fafc !important;
-    border-color: #1e293b !important;
+    background-color: #11151f !important;
+    color: #f4f4f5 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 /* Recessed / Secondary Containers, Table Stripes & Footers */
@@ -297,45 +308,29 @@
     color: #94a3b8 !important;
 }
 
-/* Micro-interactions & Smooth Animation Utilities */
+/* Calm modal & page entrance motion (unslop: single ease-out curve, no bounce/overshoot) */
 @keyframes modalBackdropIn {
     0% {
         opacity: 0;
-        backdrop-filter: blur(0px);
-        -webkit-backdrop-filter: blur(0px);
     }
     100% {
         opacity: 1;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
     }
 }
 
 @keyframes modalBackdropOut {
     0% {
         opacity: 1;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
     }
     100% {
         opacity: 0;
-        backdrop-filter: blur(0px);
-        -webkit-backdrop-filter: blur(0px);
     }
 }
 
-/* Rich, energetic spring-rise entrance with overshoot bounce */
 @keyframes modalCardPopIn {
     0% {
         opacity: 0;
-        transform: scale(0.88) translateY(28px);
-    }
-    68% {
-        opacity: 1;
-        transform: scale(1.025) translateY(-4px);
-    }
-    85% {
-        transform: scale(0.995) translateY(1px);
+        transform: scale(0.98) translateY(8px);
     }
     100% {
         opacity: 1;
@@ -350,38 +345,35 @@
     }
     100% {
         opacity: 0;
-        transform: scale(0.88) translateY(18px);
+        transform: scale(0.98) translateY(6px);
     }
 }
 
-/* Modal Overlay Container */
 .modal-backdrop-anim {
-    animation: modalBackdropIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: modalBackdropIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .modal-backdrop-anim.is-closing {
-    animation: modalBackdropOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: modalBackdropOut 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Modal Inner Card */
 .modal-card-anim {
-    animation: modalCardPopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    animation: modalCardPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.25);
 }
 
 .modal-backdrop-anim.is-closing .modal-card-anim {
-    animation: modalCardPopOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: modalCardPopOut 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Fallback legacy modal class */
 .modal-animate-in {
-    animation: modalCardPopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: modalCardPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes fadeInUp {
     0% {
         opacity: 0;
-        transform: translateY(14px);
+        transform: translateY(8px);
     }
     100% {
         opacity: 1;
@@ -390,16 +382,9 @@
 }
 
 .animate-fade-in-up {
-    animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: fadeInUp 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .card-lift {
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.card-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
-}
-.dark .card-lift:hover {
-    box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+    transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }

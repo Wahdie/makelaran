@@ -1,57 +1,62 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-2xl mx-auto space-y-6">
+<div class="mx-auto max-w-2xl space-y-6">
 
-    <!-- Card Info User & Toko (Read-Only) -->
-    <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
-            <div class="flex items-center space-x-3.5">
-                <div class="w-12 h-12 rounded-full bg-[#0F6E56] text-white flex items-center justify-center font-semibold text-lg shadow-xs">
+    {{-- Kartu Info Akun Toko --}}
+    <div class="overflow-hidden rounded-xl border border-zinc-200/80 bg-white dark:border-white/8 dark:bg-[#11151f]">
+        <div class="flex items-center justify-between border-b border-zinc-200/80 px-6 py-5 dark:border-white/8">
+            <div class="flex items-center gap-3.5">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-base font-medium text-white dark:bg-zinc-200 dark:text-zinc-900">
                     {{ strtoupper(substr($user->username ?? 'T', 0, 1)) }}
                 </div>
                 <div>
-                    <h3 class="font-semibold text-base text-gray-800 leading-tight">Profil Akun Toko</h3>
+                    <h1 class="text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100">Profil akun toko</h1>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Informasi identitas cabang terdaftar</p>
                 </div>
             </div>
-            <span class="text-xs font-medium bg-[#E1F5EE] text-[#085041] border border-[#5DCAA5] rounded-full px-3 py-1">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
+                <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
                 Aktif
             </span>
         </div>
 
-        <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div class="grid grid-cols-1 gap-4 p-6 text-sm sm:grid-cols-2">
             <div>
-                <label class="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                    Nama Toko
-                </label>
-                <div class="text-sm text-gray-900 bg-gray-50 border border-gray-200 rounded px-3 py-2 font-medium">
+                <div class="mb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Nama toko
+                </div>
+                <div class="rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-2 font-medium text-zinc-900 dark:border-white/8 dark:bg-white/4 dark:text-zinc-100">
                     {{ $user->store_call ?? $user->nama_toko ?? '-' }}
                 </div>
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                    Username Login
-                </label>
-                <div class="text-sm text-gray-900 bg-gray-50 border border-gray-200 rounded px-3 py-2 font-medium">
+                <div class="mb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Username login
+                </div>
+                <div class="rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-2 font-mono text-sm font-medium text-zinc-900 dark:border-white/8 dark:bg-white/4 dark:text-zinc-100">
                     {{ $user->username ?? '-' }}
                 </div>
             </div>
 
             <div class="sm:col-span-2">
-                <label class="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                    Kode Toko / Badge
-                </label>
-                <div class="text-sm text-gray-900 bg-gray-50 border border-gray-200 rounded px-3 py-2 font-medium">
-                    {{ $user->kode_toko ?? '-' }} (Kode String: {{ $user->kode_toko_str ?? '-' }})
+                <div class="mb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Kode toko
+                </div>
+                <div class="rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-2 font-mono text-sm font-medium text-zinc-900 dark:border-white/8 dark:bg-white/4 dark:text-zinc-100">
+                    {{ $user->kode_toko ?? '-' }}
+                    @if(! empty($user->kode_toko_str))
+                        <span class="ml-1.5 font-sans text-xs font-normal text-zinc-500 dark:text-zinc-400">({{ $user->kode_toko_str }})</span>
+                    @endif
                 </div>
             </div>
 
             <div class="sm:col-span-2">
-                <label class="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                    Alamat Toko
-                </label>
-                <div class="text-sm text-gray-900 bg-gray-50 border border-gray-200 rounded px-3 py-2">
+                <div class="mb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Alamat toko
+                </div>
+                <div class="rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-2 text-zinc-800 dark:border-white/8 dark:bg-white/4 dark:text-zinc-200">
                     {{ $user->alamat_toko ?? '-' }}
                 </div>
             </div>

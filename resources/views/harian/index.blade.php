@@ -3,251 +3,244 @@
 @section('content')
 <div class="space-y-6">
 
-    <!-- Header Laporan & Filter Tanggal -->
-    <div>
-        <!-- Tutup Buku Status Banner jika hari ini sudah tutup buku -->
+    {{-- Banner Status & Header Laporan --}}
+    <div class="space-y-4">
         @if($laporan->exists && $laporan->isClosed())
-            <div class="mb-4 bg-red-50 border border-red-200 rounded-md p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm">
-                <div class="flex items-center space-x-2.5">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
-                        TUTUP BUKU
-                    </span>
-                    <span class="text-red-900 font-medium">
-                        Laporan tanggal <strong>{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</strong> telah ditutup oleh <strong>{{ $laporan->closed_by_name ?? $laporan->closed_by_nip }}</strong> pada {{ $laporan->closed_at ? $laporan->closed_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}. Transaksi baru dan perubahan saldo dikunci.
+            <div class="flex flex-col justify-between gap-3 rounded-xl border border-red-200/80 bg-red-50/70 px-4 py-3 text-xs dark:border-red-900/50 dark:bg-red-950/25 sm:flex-row sm:items-center">
+                <div class="flex items-start gap-2.5 sm:items-center">
+                    <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-red-600 sm:mt-0 dark:bg-red-400"></span>
+                    <span class="text-red-900 dark:text-red-200">
+                        <span class="font-semibold">Tutup buku</span> &middot;
+                        Laporan tanggal <span class="font-medium">{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</span> telah ditutup oleh <span class="font-medium">{{ $laporan->closed_by_name ?? $laporan->closed_by_nip }}</span> pada {{ $laporan->closed_at ? $laporan->closed_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}. Transaksi baru dan perubahan saldo dikunci.
                     </span>
                 </div>
                 @if($laporan->tanggal->isToday())
                     <button type="button" onclick="confirmBukaBuku()"
-                            class="text-red-700 hover:text-red-900 font-semibold underline cursor-pointer text-xs self-start sm:self-auto">
-                        Buka Kembali Buku
+                            class="shrink-0 self-start text-xs font-medium text-red-700 underline transition-colors hover:text-red-900 cursor-pointer sm:self-auto dark:text-red-300">
+                        Buka kembali buku
                     </button>
                 @endif
             </div>
         @endif
 
         @if(!$laporan->exists)
-            <div class="mb-4 bg-slate-50 border border-slate-200 rounded-md p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm">
-                <div class="flex items-center space-x-2.5">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-200 text-slate-700 border border-slate-300">
-                        ARSIP KOSONG
-                    </span>
-                    <span class="text-slate-600 font-medium">
-                        Tidak ada riwayat aktivitas atau transaksi toko pada tanggal <strong>{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</strong>.
+            <div class="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50 px-4 py-3 text-xs dark:border-white/8 dark:bg-white/4 sm:flex-row sm:items-center">
+                <div class="flex items-start gap-2.5 sm:items-center">
+                    <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400 sm:mt-0"></span>
+                    <span class="text-zinc-700 dark:text-zinc-300">
+                        <span class="font-semibold">ARSIP KOSONG</span> &middot;
+                        Tidak ada riwayat aktivitas atau transaksi toko pada tanggal <span class="font-medium">{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</span>.
                     </span>
                 </div>
                 <a href="{{ route('harian.index') }}"
-                   class="text-[#0F6E56] hover:underline font-semibold cursor-pointer text-xs self-start sm:self-auto shrink-0">
-                    Kembali ke Hari Ini &rarr;
+                   class="shrink-0 self-start text-xs font-medium text-[#0F6E56] hover:underline sm:self-auto dark:text-emerald-400">
+                    Kembali ke hari ini &rarr;
                 </a>
             </div>
         @endif
 
-        <!-- Peringatan jika hari-hari sebelumnya belum ditutup buku -->
         @if(!$laporan->isClosed() && !empty($unclosedPreviousDate))
-            <div class="mb-4 bg-amber-50 border border-amber-200 rounded-md p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm">
-                <div class="flex items-center space-x-2.5">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-                        PERHATIAN
-                    </span>
-                    <span class="text-amber-900 font-medium">
+            <div class="flex flex-col justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/25 sm:flex-row sm:items-center">
+                <div class="flex items-start gap-2.5 sm:items-center">
+                    <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 sm:mt-0"></span>
+                    <span class="text-amber-900 dark:text-amber-200">
+                        <span class="font-semibold">Perhatian</span> &middot;
                         @if($unclosedPreviousCount === 1)
-                            Laporan harian tanggal <strong>{{ $unclosedPreviousDate }}</strong> belum ditutup buku. Tutup buku hari ini baru dapat dilakukan setelah hari sebelumnya ditutup secara berurutan.
+                            Laporan harian tanggal <span class="font-medium">{{ $unclosedPreviousDate }}</span> belum ditutup buku. Tutup buku hari ini baru dapat dilakukan setelah hari sebelumnya ditutup secara berurutan.
                         @else
-                            Terdapat <strong>{{ $unclosedPreviousCount }}</strong> laporan harian sebelumnya yang belum ditutup buku (dimulai dari tanggal <strong>{{ $unclosedPreviousDate }}</strong>). Tutup buku harus dilakukan berurutan.
+                            Terdapat <span class="font-medium">{{ $unclosedPreviousCount }}</span> laporan harian sebelumnya yang belum ditutup buku (dimulai dari tanggal <span class="font-medium">{{ $unclosedPreviousDate }}</span>). Tutup buku harus dilakukan berurutan.
                         @endif
                     </span>
                 </div>
                 <a href="{{ route('harian.index', ['tanggal' => $unclosedPreviousRawDate]) }}"
-                   class="text-amber-800 hover:text-amber-950 font-semibold underline cursor-pointer text-xs self-start sm:self-auto shrink-0">
-                    Buka Laporan {{ $unclosedPreviousDate }} &rarr;
+                   class="shrink-0 self-start text-xs font-medium text-amber-800 underline transition-colors hover:text-amber-950 sm:self-auto dark:text-amber-300">
+                    Buka laporan {{ $unclosedPreviousDate }} &rarr;
                 </a>
             </div>
         @endif
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3">
-            <div class="flex items-center gap-3">
-                <h1 class="text-xl font-bold text-gray-900 tracking-tight">Laporan Makelaran Harian</h1>
-                @if(!$laporan->exists)
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                        Arsip Kosong
-                    </span>
-                @elseif($laporan->isClosed())
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
-                        <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
-                        Tutup Buku
-                    </span>
-                @else
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-xs">
-                        <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
+        {{-- Baris Judul, Status & Filter Tanggal --}}
+        <div class="flex flex-col justify-between gap-4 border-b border-zinc-200/80 pb-4 dark:border-white/8 lg:flex-row lg:items-center">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Laporan Makelaran Harian</h1>
+                    @if(!$laporan->exists)
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-zinc-400"></span>
+                            Arsip kosong
                         </span>
-                        Open / Aktif
-                    </span>
-                @endif
+                    @elseif($laporan->isClosed())
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-red-600 dark:bg-red-400"></span>
+                            Tutup buku
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
+                            Aktif
+                        </span>
+                    @endif
+                </div>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                    <span class="font-mono">{{ $laporan->kode_toko ?? session('kode_toko') }}</span>
+                    {{ session('store_call') }} &middot;
+                    {{ \Carbon\Carbon::parse($tanggal)->locale('id')->translatedFormat('l, d F Y') }}
+                </p>
             </div>
-            <div class="text-sm font-medium text-gray-800 bg-white border border-gray-300 px-3 py-1.5 rounded-md self-start sm:self-auto shadow-xs">
-                {{ $laporan->kode_toko ?? session('kode_toko') }} {{ session('store_call') }} || {{ \Carbon\Carbon::parse($tanggal)->format('d M Y') }}
-            </div>
-        </div>
 
-        <!-- Filter Tanggal Bar (Auto-Reload saat ganti tanggal) -->
-        <form action="{{ route('harian.index') }}" method="GET" class="flex flex-wrap items-center gap-2.5 no-print pt-1">
-            <label for="tanggal" class="text-xs font-medium text-gray-600 uppercase tracking-wider">
-                Pilih Tanggal:
-            </label>
-            <input type="date" name="tanggal" id="tanggal" value="{{ $tanggal }}" max="{{ date('Y-m-d') }}"
-                   onchange="this.form.submit()"
-                   class="border border-gray-300 rounded-md px-3 py-1.5 text-sm font-medium text-gray-800 bg-white focus:ring-1 focus:ring-[#0F6E56] focus:border-[#0F6E56]">
-            <a href="{{ route('harian.index') }}"
-                class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-3.5 py-1.5 rounded-md text-xs font-medium transition">
-                Hari Ini
-            </a>
-        </form>
+            <form action="{{ route('harian.index') }}" method="GET" class="flex flex-wrap items-center gap-2 no-print">
+                <label for="tanggal" class="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                    Tanggal
+                </label>
+                <input type="date" name="tanggal" id="tanggal" value="{{ $tanggal }}" max="{{ date('Y-m-d') }}"
+                       onchange="this.form.submit()"
+                       class="h-9 rounded-lg border border-zinc-300 bg-white px-2.5 text-sm font-medium text-zinc-900 transition-colors focus:border-[#0F6E56] focus:outline-none focus:ring-2 focus:ring-[#0F6E56]/15 dark:border-white/12 dark:bg-[#11151f] dark:text-zinc-100">
+                <a href="{{ route('harian.index') }}"
+                   class="inline-flex h-9 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:bg-white/5">
+                    Hari ini
+                </a>
+            </form>
+        </div>
     </div>
 
-    <!-- 3 Card Modal Awal -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- Saldo Awal (Readonly) -->
-        <div class="card-lift bg-[#E1F5EE] border border-[#5DCAA5] rounded-xl p-4 shadow-xs">
-            <div class="text-xs font-semibold text-[#085041] mb-1 flex items-center justify-between">
-                <span>Saldo Awal</span>
-                <span class="w-2 h-2 rounded-full bg-[#0F6E56]"></span>
-            </div>
-            <div class="text-xl font-bold text-[#0F6E56] tabular-nums">
+    {{-- 3 Kartu Modal Awal --}}
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {{-- Saldo Awal --}}
+        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+            <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Saldo awal</div>
+            <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 Rp {{ number_format($laporan->saldo_awal, 0, ',', '.') }}
             </div>
         </div>
 
-        <!-- Pinjam Modal Kasir -->
-        <div class="card-lift bg-white border border-gray-300 rounded-xl p-4 shadow-xs flex items-center justify-between">
+        {{-- Pinjam Modal Kasir --}}
+        <div class="flex items-start justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
             <div>
-                <div class="text-xs font-medium text-gray-500 mb-1">
-                    Pinjam Modal Kasir
-                </div>
-                <div class="text-xl font-bold text-gray-900 tabular-nums">
+                <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pinjam modal kasir</div>
+                <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                     Rp {{ number_format($laporan->pinjam_modal_kasir, 0, ',', '.') }}
                 </div>
             </div>
             @if(!$laporan->isClosed())
                 <button type="button" onclick="openEditModal('pinjam_modal_kasir', 'Pinjam Modal Kasir', {{ $laporan->pinjam_modal_kasir }})"
-                        class="no-print p-2 rounded-lg text-gray-400 hover:text-[#0F6E56] hover:bg-emerald-50 transition cursor-pointer" title="Edit Nilai">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        class="no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:text-zinc-400 dark:hover:border-emerald-500 dark:hover:text-emerald-400"
+                        title="Edit nilai">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
                 </button>
             @endif
         </div>
 
-        <!-- Tambahan Modal -->
-        <div class="card-lift bg-white border border-gray-300 rounded-xl p-4 shadow-xs flex items-center justify-between">
+        {{-- Tambahan Modal --}}
+        <div class="flex items-start justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
             <div>
-                <div class="text-xs font-medium text-gray-500 mb-1">
-                    Tambahan Modal
-                </div>
-                <div class="text-xl font-bold text-gray-900 tabular-nums">
+                <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Tambahan modal</div>
+                <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                     Rp {{ number_format($laporan->tambahan_modal, 0, ',', '.') }}
                 </div>
             </div>
             @if(!$laporan->isClosed())
                 <button type="button" onclick="openEditModal('tambahan_modal', 'Tambahan Modal', {{ $laporan->tambahan_modal }})"
-                        class="no-print p-2 rounded-lg text-gray-400 hover:text-[#0F6E56] hover:bg-emerald-50 transition cursor-pointer" title="Edit Nilai">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        class="no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:text-zinc-400 dark:hover:border-emerald-500 dark:hover:text-emerald-400"
+                        title="Edit nilai">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
                 </button>
             @endif
         </div>
     </div>
 
-    <!-- Grid Dua Kolom: Tabel Pembelian & Tabel Penjualan -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    {{-- Grid Dua Kolom: Tabel Pembelian & Tabel Penjualan --}}
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
-        <!-- Kolom Kiri: Tabel Pembelian -->
-        <div class="bg-white border border-gray-200 rounded-md shadow-sm flex flex-col overflow-hidden">
-            <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-gray-200 bg-white">
+        {{-- Kolom Kiri: Tabel Pembelian --}}
+        <div class="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
+            <div class="flex items-center justify-between gap-2 rounded-t-xl border-b border-zinc-200 px-4 py-3 dark:border-[#1e2433]">
                 <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-medium text-sm text-gray-900 truncate">Tabel Pembelian</span>
-                    <span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded font-medium whitespace-nowrap shrink-0">
+                    <h2 class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Tabel Pembelian</h2>
+                    <span class="shrink-0 font-mono text-xs text-zinc-500 dark:text-zinc-400">
                         {{ $laporan->pembelian->count() }} entri
                     </span>
                 </div>
                 @if(!$laporan->isClosed())
                     <button type="button" onclick="openModalPembelian()"
-                            class="no-print bg-[#0F6E56] hover:bg-[#085041] text-white px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0">
-                        + Tambah Pembelian
+                            class="no-print inline-flex h-8 shrink-0 items-center rounded-lg bg-[#0F6E56] px-3 text-xs font-medium text-white transition-colors hover:bg-[#085041] cursor-pointer whitespace-nowrap">
+                        + Tambah pembelian
                     </button>
                 @endif
             </div>
 
-            <div class="overflow-x-auto flex-1 max-h-[420px] overflow-y-auto">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead class="bg-[#0F6E56] text-white text-xs font-medium uppercase tracking-wider sticky top-0 z-10">
+            <div class="max-h-96 flex-1 overflow-x-auto overflow-y-auto rounded-b-xl">
+                <table class="w-full border-collapse text-left text-xs">
+                    <thead class="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-[#1e2433] dark:bg-[#161b26] dark:text-zinc-400">
                         <tr>
-                            <th class="py-2.5 px-3 w-10 text-center">NO</th>
-                            <th class="py-2.5 px-3">NAMA SUPPLIER</th>
-                            <th class="py-2.5 px-3">KETERANGAN</th>
-                            <th class="py-2.5 px-3 text-right">HARGA TOTAL</th>
-                            <th class="py-2.5 px-3 text-center w-16">BUKTI</th>
-                            <th class="py-2.5 px-3 text-center w-12 no-print">#</th>
+                            <th class="w-10 px-3 py-2.5 text-center font-medium">No</th>
+                            <th class="px-3 py-2.5 font-medium">Supplier</th>
+                            <th class="px-3 py-2.5 font-medium">KETERANGAN</th>
+                            <th class="px-3 py-2.5 text-right font-medium">Total</th>
+                            <th class="w-16 px-3 py-2.5 text-center font-medium">Bukti</th>
+                            <th class="w-12 px-3 py-2.5 text-center font-medium no-print">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 bg-white tabular-nums">
+                    <tbody class="divide-y divide-zinc-200 tabular-nums dark:divide-[#1e2433]">
                         @forelse($laporan->pembelian as $index => $item)
-                            <tr class="hover:bg-gray-50 border-b border-gray-100 transition">
-                                <td class="py-2.5 px-3 text-center text-gray-500 text-xs font-medium">{{ $index + 1 }}</td>
-                                <td class="py-2.5 px-3 font-medium text-gray-900" title="{{ $item->nama_supplier }}">
+                            <tr class="hover:bg-zinc-50 dark:hover:bg-[#161b26]">
+                                <td class="px-3 py-2.5 text-center font-mono text-zinc-500">{{ $index + 1 }}</td>
+                                <td class="px-3 py-2.5 font-medium text-zinc-900 dark:text-zinc-100" title="{{ $item->nama_supplier }}">
                                     {{ $item->nama_supplier }}
                                 </td>
-                                <td class="py-2.5 px-3 text-xs text-gray-600 max-w-[150px] truncate" title="{{ $item->keterangan }}">
+                                <td class="max-w-36 truncate px-3 py-2.5 text-zinc-600 dark:text-zinc-400" title="{{ $item->keterangan }}">
                                     {{ $item->keterangan ?: '-' }}
                                 </td>
-                                <td class="py-2.5 px-3 text-right font-medium text-gray-900">
+                                <td class="whitespace-nowrap px-3 py-2.5 text-right font-medium text-zinc-900 dark:text-zinc-100">
                                     Rp {{ number_format($item->harga_total, 0, ',', '.') }}
                                 </td>
-                                <td class="py-2.5 px-3 text-center">
+                                <td class="px-3 py-2.5 text-center">
                                     @if($item->attachment_path)
                                         <button type="button"
                                                 onclick="openAttachmentModal('{{ route('pembelian.attachment', $item->id) }}', '{{ strtolower(pathinfo($item->attachment_path, PATHINFO_EXTENSION)) }}', '{{ addslashes($item->nama_supplier) }}')"
-                                                class="border border-gray-300 hover:bg-gray-50 text-gray-700 px-2 py-0.5 rounded text-xs font-medium transition cursor-pointer" title="Lihat Lampiran">
+                                                class="inline-flex h-7 items-center rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:text-emerald-400"
+                                                title="Lihat lampiran">
                                             Lihat
                                         </button>
                                     @else
-                                        <span class="text-gray-300 text-xs">-</span>
+                                        <span class="text-zinc-300 dark:text-zinc-600">&mdash;</span>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 text-center no-print">
+                                <td class="px-3 py-2.5 text-center no-print">
                                     @if(!$laporan->isClosed())
                                         <form id="form_delete_pembelian_{{ $item->id }}" action="{{ route('pembelian.destroy', $item->id) }}" method="POST">
                                             @csrf
                                             @method('DELETE')
                                             <button type="button" onclick="confirmDeletePembelian({{ $item->id }}, '{{ addslashes($item->nama_supplier) }}')"
-                                                    class="text-red-500 hover:text-red-700 p-1 transition cursor-pointer" title="Hapus">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    class="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                                                    title="Hapus">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
                                             </button>
                                         </form>
                                     @else
-                                        <span class="text-gray-300 text-xs">-</span>
+                                        <span class="text-zinc-300 dark:text-zinc-600">&mdash;</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-8 text-center text-gray-400 text-xs">
-                                    Belum ada transaksi pembelian pada tanggal ini.
+                                <td colspan="6" class="px-4 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                                    Belum ada transaksi pembelian pada tanggal ini
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="bg-gray-50 border-t border-gray-200">
+                    <tfoot class="border-t border-zinc-200 bg-zinc-50 font-medium dark:border-white/10 dark:bg-white/4">
                         <tr>
-                            <td colspan="3" class="py-2.5 px-3 font-medium text-gray-700 uppercase text-xs">
-                                Total Pembelian
+                            <td colspan="3" class="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                                Total pembelian
                             </td>
-                            <td class="py-2.5 px-3 text-right font-medium text-gray-900 text-sm tabular-nums">
+                            <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">
                                 Rp {{ number_format($totalPembelian, 0, ',', '.') }}
                             </td>
                             <td colspan="2"></td>
@@ -257,117 +250,118 @@
             </div>
         </div>
 
-        <!-- Kolom Kanan: Tabel Penjualan (Nota) -->
-        <div id="tabelPenjualanSection" class="bg-white border border-gray-200 rounded-md shadow-sm flex flex-col overflow-hidden">
-            <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-gray-200 bg-white">
+        {{-- Kolom Kanan: Tabel Penjualan (Daftar Nota) --}}
+        <div id="tabelPenjualanSection" class="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
+            <div class="flex items-center justify-between gap-2 rounded-t-xl border-b border-zinc-200 px-4 py-3 dark:border-[#1e2433]">
                 <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-medium text-sm text-gray-900 truncate">Tabel Penjualan (Daftar Nota)</span>
-                    <span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded font-medium whitespace-nowrap shrink-0">
+                    <h2 class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Tabel Penjualan (Daftar Nota)</h2>
+                    <span class="shrink-0 font-mono text-xs text-zinc-500 dark:text-zinc-400">
                         {{ $laporan->notaPenjualan->count() }} nota
                     </span>
                 </div>
                 @if(!$laporan->isClosed())
                     <button type="button" onclick="openModalNotaBaru()"
-                            class="no-print bg-[#0F6E56] hover:bg-[#085041] text-white px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0">
-                        + Tambah Penjualan
+                            class="no-print inline-flex h-8 shrink-0 items-center rounded-lg bg-[#0F6E56] px-3 text-xs font-medium text-white transition-colors hover:bg-[#085041] cursor-pointer whitespace-nowrap">
+                        + Tambah penjualan
                     </button>
                 @endif
             </div>
             @if($laporan->isKasirVerified())
-                <div class="px-4 py-1.5 bg-[#E1F5EE]/70 border-b border-[#5DCAA5]/50 text-[#0F6E56] text-xs font-medium flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-[#0F6E56] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                    <span class="truncate">Kasir: {{ $laporan->kasir_verified_name }}</span>
+                <div class="flex items-center gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-2 text-xs text-[#0F6E56] dark:border-[#1e2433] dark:bg-[#151a26] dark:text-emerald-400">
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
+                    <span class="truncate font-medium">Kasir terverifikasi: {{ $laporan->kasir_verified_name }}</span>
                 </div>
             @endif
 
-            <div class="overflow-x-auto flex-1 max-h-[460px] overflow-y-auto">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead class="bg-[#0F6E56] text-white text-xs font-medium uppercase tracking-wider sticky top-0 z-10">
+            <div class="max-h-96 flex-1 overflow-x-auto overflow-y-auto rounded-b-xl">
+                <table class="w-full border-collapse text-left text-xs">
+                    <thead class="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-[#1e2433] dark:bg-[#161b26] dark:text-zinc-400">
                         <tr>
-                            <th class="checklist-col py-2.5 px-3 w-10 text-center {{ ($laporan->isKasirVerified() && !$laporan->isClosed()) ? '' : 'hidden' }}">CEK</th>
-                            <th class="py-2.5 px-3 w-10 text-center">NO</th>
-                            <th class="py-2.5 px-3">KODE NOTA</th>
-                            <th class="py-2.5 px-3 text-center">JML</th>
-                            <th class="py-2.5 px-3 text-right">TOTAL</th>
-                            <th class="py-2.5 px-3 text-center w-24">STATUS</th>
+                            <th class="checklist-col w-10 px-3 py-2.5 text-center font-medium {{ ($laporan->isKasirVerified() && !$laporan->isClosed()) ? '' : 'hidden' }}">Cek</th>
+                            <th class="w-10 px-3 py-2.5 text-center font-medium">No</th>
+                            <th class="px-3 py-2.5 font-medium">Kode nota</th>
+                            <th class="px-3 py-2.5 text-center font-medium">Item</th>
+                            <th class="px-3 py-2.5 text-right font-medium">Total</th>
+                            <th class="w-24 px-3 py-2.5 text-center font-medium">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 bg-white">
+                    <tbody class="divide-y divide-zinc-200 tabular-nums dark:divide-[#1e2433]">
                         @forelse($laporan->notaPenjualan as $index => $nota)
-                            <!-- Record Nota (Clickable Dropdown Toggle) -->
-                            <tr class="hover:bg-gray-50 border-b border-gray-100 transition cursor-pointer select-none" onclick="toggleNotaDropdown({{ $nota->id }})">
-                                <td class="checklist-col py-2.5 px-3 text-center {{ ($laporan->isKasirVerified() && !$laporan->isClosed()) ? '' : 'hidden' }}" onclick="event.stopPropagation()">
+                            <tr class="cursor-pointer select-none hover:bg-zinc-50 dark:hover:bg-[#161b26]" onclick="toggleNotaDropdown({{ $nota->id }})">
+                                <td class="checklist-col px-3 py-2.5 text-center {{ ($laporan->isKasirVerified() && !$laporan->isClosed()) ? '' : 'hidden' }}" onclick="event.stopPropagation()">
                                     <input type="checkbox" id="chk-nota-{{ $nota->id }}"
-                                           class="nota-checklist-box w-4 h-4 text-[#0F6E56] rounded border-gray-300 focus:ring-[#0F6E56] cursor-pointer"
+                                           class="nota-checklist-box h-4 w-4 rounded border-zinc-300 text-[#0F6E56] focus:ring-[#0F6E56] cursor-pointer"
                                            onchange="handleNotaCheck({{ $nota->id }}, this)">
                                 </td>
-                                <td class="py-2.5 px-3 text-center text-gray-500 text-xs font-medium">
+                                <td class="px-3 py-2.5 text-center font-mono text-zinc-500">
                                     {{ $index + 1 }}
                                 </td>
-                                <td class="py-2.5 px-3 font-medium text-gray-900">
+                                <td class="px-3 py-2.5 font-mono font-medium text-zinc-900 dark:text-zinc-100">
                                     <div class="flex items-center gap-1.5">
-                                        <svg id="chevron-nota-{{ $nota->id }}" class="w-3.5 h-3.5 text-gray-400 transform transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                        <svg id="chevron-nota-{{ $nota->id }}" class="h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                         </svg>
                                         <span>{{ $nota->kode_nota }}</span>
                                     </div>
                                 </td>
-                                <td class="py-2.5 px-3 text-center text-gray-600 text-xs">
+                                <td class="px-3 py-2.5 text-center text-zinc-600 dark:text-zinc-400">
                                     {{ $nota->items->count() }} item
                                 </td>
-                                <td class="py-2.5 px-3 text-right font-medium text-gray-900">
+                                <td class="whitespace-nowrap px-3 py-2.5 text-right font-medium text-zinc-900 dark:text-zinc-100">
                                     Rp {{ number_format($nota->total, 0, ',', '.') }}
                                 </td>
-                                <td class="py-2.5 px-3 text-center">
+                                <td class="px-3 py-2.5 text-center">
                                     @if($nota->status === 'approved')
-                                        <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-[#E1F5EE] text-[#0F6E56] border border-[#5DCAA5]">
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
                                             Approved
                                         </span>
                                     @else
-                                        <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
                                             Pending
                                         </span>
                                     @endif
                                 </td>
                             </tr>
-                            <!-- Dropdown List Item Nota -->
-                            <tr id="dropdown-nota-{{ $nota->id }}" class="hidden bg-gray-50/70 border-b border-gray-200">
+                            {{-- Dropdown Rincian Item Nota --}}
+                            <tr id="dropdown-nota-{{ $nota->id }}" class="hidden bg-zinc-50/70 dark:bg-white/2">
                                 <td colspan="6" class="p-3">
-                                    <div class="bg-white border border-gray-200 rounded-md p-3 shadow-xs space-y-2">
-                                        <div class="flex flex-wrap items-center justify-between text-xs text-gray-600 border-b border-gray-100 pb-2 gap-2">
-                                            <div class="flex items-center gap-4">
-                                                <span>Kasir: <strong class="text-gray-800">{{ $nota->kasir ?? '-' }}</strong></span>
-                                                <span>Sales: <strong class="text-gray-800">{{ $nota->sales ?? '-' }}</strong></span>
+                                    <div class="space-y-2 rounded-lg border border-zinc-200/80 bg-white p-3 dark:border-white/8 dark:bg-[#11151f]">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/70 pb-2 text-xs text-zinc-600 dark:border-white/8 dark:text-zinc-400">
+                                            <div class="flex flex-wrap items-center gap-4">
+                                                <span>Kasir: <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $nota->kasir ?? '-' }}</span></span>
+                                                <span>Sales: <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $nota->sales ?? '-' }}</span></span>
                                             </div>
-                                            <div class="flex items-center gap-3">
-                                                <span>Bayar: <strong>Rp {{ number_format($nota->bayar_nominal, 0, ',', '.') }}</strong></span>
-                                                <span>Kembali: <strong>Rp {{ number_format($nota->kembalian, 0, ',', '.') }}</strong></span>
+                                            <div class="flex flex-wrap items-center gap-3 tabular-nums">
+                                                <span>Bayar: <span class="font-medium text-zinc-900 dark:text-zinc-100">Rp {{ number_format($nota->bayar_nominal, 0, ',', '.') }}</span></span>
+                                                <span>Kembali: <span class="font-medium text-zinc-900 dark:text-zinc-100">Rp {{ number_format($nota->kembalian, 0, ',', '.') }}</span></span>
                                             </div>
                                         </div>
                                         <div class="overflow-x-auto">
-                                            <table class="w-full text-xs text-left">
-                                                <thead class="text-gray-500 uppercase bg-gray-50 text-[10px]">
+                                            <table class="w-full text-left text-xs tabular-nums">
+                                                <thead class="bg-zinc-50 text-zinc-500 dark:bg-white/4 dark:text-zinc-400">
                                                     <tr>
-                                                        <th class="py-1 px-2 text-center w-8">#</th>
-                                                        <th class="py-1 px-2">Nama Barang</th>
-                                                        <th class="py-1 px-2 text-center w-24">Qty</th>
-                                                        <th class="py-1 px-2 text-right w-28">Harga Satuan</th>
-                                                        <th class="py-1 px-2 text-right w-28">Total</th>
+                                                        <th class="w-8 px-2 py-1.5 text-center font-medium">No</th>
+                                                        <th class="px-2 py-1.5 font-medium">Barang</th>
+                                                        <th class="w-24 px-2 py-1.5 text-center font-medium">Qty</th>
+                                                        <th class="w-28 px-2 py-1.5 text-right font-medium">Harga satuan</th>
+                                                        <th class="w-28 px-2 py-1.5 text-right font-medium">Total</th>
                                                     </tr>
                                                 </thead>
-                                                <tbody class="divide-y divide-gray-100">
+                                                <tbody class="divide-y divide-zinc-200/60 dark:divide-white/8">
                                                     @forelse($nota->items as $i => $item)
-                                                        <tr class="hover:bg-gray-50">
-                                                            <td class="py-1.5 px-2 text-center text-gray-400">{{ $i + 1 }}</td>
-                                                            <td class="py-1.5 px-2 font-medium text-gray-800">{{ $item->nama_barang }}</td>
-                                                            <td class="py-1.5 px-2 text-center text-gray-600">{{ number_format($item->qty, 0, ',', '.') }} {{ $item->satuan }}</td>
-                                                            <td class="py-1.5 px-2 text-right text-gray-600">Rp {{ number_format($item->harga_satuan, 0, ',', '.') }}</td>
-                                                            <td class="py-1.5 px-2 text-right font-medium text-gray-900">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
+                                                        <tr>
+                                                            <td class="px-2 py-1.5 text-center font-mono text-zinc-400">{{ $i + 1 }}</td>
+                                                            <td class="px-2 py-1.5 font-medium text-zinc-800 dark:text-zinc-200">{{ $item->nama_barang }}</td>
+                                                            <td class="px-2 py-1.5 text-center text-zinc-600 dark:text-zinc-400">{{ number_format($item->qty, 0, ',', '.') }} {{ $item->satuan }}</td>
+                                                            <td class="whitespace-nowrap px-2 py-1.5 text-right text-zinc-600 dark:text-zinc-400">Rp {{ number_format($item->harga_satuan, 0, ',', '.') }}</td>
+                                                            <td class="whitespace-nowrap px-2 py-1.5 text-right font-medium text-zinc-900 dark:text-zinc-100">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
                                                         </tr>
                                                     @empty
                                                         <tr>
-                                                            <td colspan="5" class="py-2.5 px-2 text-center text-gray-400 italic">
-                                                                Tidak ada rincian barang pada nota ini.
+                                                            <td colspan="5" class="px-2 py-3 text-center text-zinc-500 dark:text-zinc-400">
+                                                                Tidak ada rincian barang pada nota ini
                                                             </td>
                                                         </tr>
                                                     @endforelse
@@ -379,19 +373,19 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-8 text-center text-gray-400 text-xs">
-                                    Belum ada nota penjualan pada tanggal ini.
+                                <td colspan="6" class="px-4 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                                    Belum ada nota penjualan pada tanggal ini
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="bg-gray-50 border-t border-gray-200">
+                    <tfoot class="border-t border-zinc-200 bg-zinc-50 font-medium dark:border-white/10 dark:bg-white/4">
                         <tr>
                             <td class="checklist-col {{ $laporan->isKasirVerified() ? '' : 'hidden' }}"></td>
-                            <td colspan="3" class="py-2.5 px-3 font-medium text-gray-700 uppercase text-xs">
-                                Total Penjualan
+                            <td colspan="3" class="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                                Total penjualan
                             </td>
-                            <td class="py-2.5 px-3 text-right font-medium text-gray-900 text-sm">
+                            <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">
                                 Rp {{ number_format($totalPenjualan, 0, ',', '.') }}
                             </td>
                             <td></td>
@@ -403,162 +397,155 @@
 
     </div>
 
-    <!-- Panel Ringkasan Keuangan Harian (1 Kolom Penuh) -->
-    <div class="bg-white border border-gray-200 rounded-md shadow-sm overflow-hidden">
-        <div class="px-4 py-3 border-b border-gray-200 bg-white">
-            <h3 class="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                RINGKASAN KEUANGAN
+    {{-- Panel Ringkasan Keuangan Harian --}}
+    <div class="overflow-hidden rounded-xl border border-zinc-200/80 bg-white dark:border-white/8 dark:bg-[#11151f]">
+        <div class="border-b border-zinc-200/80 px-5 py-3.5 dark:border-white/8">
+            <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Ringkasan keuangan
             </h3>
         </div>
 
-        <div class="flex flex-col">
-            <!-- 1. Rugi Penjualan (Readonly) -->
-            <div class="flex justify-between items-center px-4 py-2.5 border-b border-gray-100 bg-white">
-                <span class="text-sm text-gray-600">Rugi Penjualan</span>
-                <span class="text-sm font-medium {{ $rugiPenjualan > 0 ? 'text-red-600' : 'text-gray-400' }}">
+        <div class="divide-y divide-zinc-200/70 text-sm tabular-nums dark:divide-white/8">
+            <div class="flex items-center justify-between px-5 py-3">
+                <span class="text-zinc-600 dark:text-zinc-400">Rugi penjualan</span>
+                <span class="font-medium {{ $rugiPenjualan > 0 ? 'text-red-600 dark:text-red-400' : 'text-zinc-400' }}">
                     Rp {{ number_format($rugiPenjualan, 0, ',', '.') }}
                 </span>
             </div>
 
-            <!-- 2. Laba Penjualan (Readonly) -->
-            <div class="flex justify-between items-center px-4 py-2.5 border-b border-gray-100 bg-white">
-                <span class="text-sm text-gray-600">Laba Penjualan</span>
-                <span class="text-sm font-medium {{ $labaPenjualan > 0 ? 'text-[#0F6E56]' : 'text-gray-400' }}">
+            <div class="flex items-center justify-between px-5 py-3">
+                <span class="text-zinc-600 dark:text-zinc-400">Laba penjualan</span>
+                <span class="font-medium {{ $labaPenjualan > 0 ? 'text-[#0F6E56] dark:text-emerald-400' : 'text-zinc-400' }}">
                     Rp {{ number_format($labaPenjualan, 0, ',', '.') }}
                 </span>
             </div>
 
-            <!-- 3. Total Laba/Rugi Bulan Ini (Readonly) -->
-            <div class="flex justify-between items-center px-4 py-2.5 border-b border-gray-100 bg-white">
-                <span class="text-sm text-gray-600">Total Laba/Rugi Bulan Ini</span>
-                <span class="text-sm font-medium {{ $totalLabaRugiBulan > 0 ? 'text-[#0F6E56]' : ($totalLabaRugiBulan < 0 ? 'text-red-600' : 'text-gray-400') }}">
+            <div class="flex items-center justify-between px-5 py-3">
+                <span class="text-zinc-600 dark:text-zinc-400">Total laba / rugi bulan ini</span>
+                <span class="font-medium {{ $totalLabaRugiBulan > 0 ? 'text-[#0F6E56] dark:text-emerald-400' : ($totalLabaRugiBulan < 0 ? 'text-red-600 dark:text-red-400' : 'text-zinc-400') }}">
                     Rp {{ number_format($totalLabaRugiBulan, 0, ',', '.') }}
                 </span>
             </div>
 
-            <!-- 4. Setor Laba Makelar (Editable hanya akhir bulan) -->
-            <div class="flex justify-between items-center px-4 py-2.5 border-b border-gray-100 bg-gray-50">
-                <div class="flex items-center space-x-2">
-                    <span class="text-sm font-medium text-gray-800">Setor Laba Makelar</span>
+            <div class="flex items-center justify-between bg-zinc-50/60 px-5 py-3 dark:bg-white/2">
+                <div class="flex items-center gap-2">
+                    <span class="font-medium text-zinc-800 dark:text-zinc-200">Setor laba makelar</span>
                     @if(!$isEndOfMonth)
-                        <span class="text-xs bg-gray-100 text-gray-500 border border-gray-200 rounded px-1.5 py-0.5" title="Hanya diisi pada akhir bulan">
-                            Khusus Akhir Bulan
-                        </span>
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">&middot; khusus akhir bulan</span>
                     @endif
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-sm font-medium {{ $laporan->setor_laba_mkl > 0 ? 'text-gray-900' : 'text-gray-400' }} tabular-nums">
+                    <span class="font-medium {{ $laporan->setor_laba_mkl > 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400' }}">
                         Rp {{ number_format($laporan->setor_laba_mkl, 0, ',', '.') }}
                     </span>
                     @if($isEndOfMonth && !$laporan->isClosed())
                         <button type="button" onclick="openEditModal('setor_laba_mkl', 'Setor Laba Makelar', {{ $laporan->setor_laba_mkl }})"
-                                class="no-print p-0.5 text-gray-400 hover:text-[#0F6E56] transition cursor-pointer" title="Edit Nilai">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-[#0F6E56] cursor-pointer dark:hover:bg-white/6 dark:hover:text-emerald-400"
+                                title="Edit nilai">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
                         </button>
                     @endif
                 </div>
             </div>
 
-            <!-- 5. Setor Modal Makelar (Editable hanya akhir bulan) -->
-            <div class="flex justify-between items-center px-4 py-2.5 border-b border-gray-100 bg-gray-50">
-                <div class="flex items-center space-x-2">
-                    <span class="text-sm font-medium text-gray-800">Setor Modal Makelar</span>
+            <div class="flex items-center justify-between bg-zinc-50/60 px-5 py-3 dark:bg-white/2">
+                <div class="flex items-center gap-2">
+                    <span class="font-medium text-zinc-800 dark:text-zinc-200">Setor modal makelar</span>
                     @if(!$isEndOfMonth)
-                        <span class="text-xs bg-gray-100 text-gray-500 border border-gray-200 rounded px-1.5 py-0.5" title="Hanya diisi pada akhir bulan">
-                            Khusus Akhir Bulan
-                        </span>
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">&middot; khusus akhir bulan</span>
                     @endif
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-sm font-medium {{ $laporan->setor_modal_mkl > 0 ? 'text-gray-900' : 'text-gray-400' }} tabular-nums">
+                    <span class="font-medium {{ $laporan->setor_modal_mkl > 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400' }}">
                         Rp {{ number_format($laporan->setor_modal_mkl, 0, ',', '.') }}
                     </span>
                     @if($isEndOfMonth && !$laporan->isClosed())
                         <button type="button" onclick="openEditModal('setor_modal_mkl', 'Setor Modal Makelar', {{ $laporan->setor_modal_mkl }})"
-                                class="no-print p-0.5 text-gray-400 hover:text-[#0F6E56] transition cursor-pointer" title="Edit Nilai">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-[#0F6E56] cursor-pointer dark:hover:bg-white/6 dark:hover:text-emerald-400"
+                                title="Edit nilai">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
                         </button>
                     @endif
                 </div>
             </div>
 
-            <!-- 6. Pembulatan (Editable) -->
-            <div class="flex justify-between items-center px-4 py-2.5 border-b border-gray-100 bg-gray-50">
-                <span class="text-sm font-medium text-gray-800">Pembulatan</span>
+            <div class="flex items-center justify-between bg-zinc-50/60 px-5 py-3 dark:bg-white/2">
+                <span class="font-medium text-zinc-800 dark:text-zinc-200">Pembulatan</span>
                 <div class="flex items-center gap-2">
-                    <span class="text-sm font-medium {{ $laporan->pembulatan != 0 ? 'text-gray-900' : 'text-gray-400' }} tabular-nums">
+                    <span class="font-medium {{ $laporan->pembulatan != 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400' }}">
                         Rp {{ number_format($laporan->pembulatan, 0, ',', '.') }}
                     </span>
                     @if(!$laporan->isClosed())
                         <button type="button" onclick="openEditModal('pembulatan', 'Pembulatan', {{ $laporan->pembulatan }})"
-                                class="no-print p-0.5 text-gray-400 hover:text-[#0F6E56] transition cursor-pointer" title="Edit Nilai">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-[#0F6E56] cursor-pointer dark:hover:bg-white/6 dark:hover:text-emerald-400"
+                                title="Edit nilai">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
                         </button>
                     @endif
                 </div>
             </div>
 
-            <!-- 7. Saldo Akhir -->
-            <div class="bg-[#E1F5EE] border-t border-[#5DCAA5] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            {{-- Momen Fokus Utama: Saldo Akhir Laporan Harian --}}
+            <div class="flex flex-col justify-between gap-1 bg-zinc-50 px-5 py-4 dark:bg-white/4 sm:flex-row sm:items-center">
                 <div>
-                    <div class="text-sm font-medium text-[#085041]">
+                    <div class="font-medium text-zinc-900 dark:text-zinc-100">
                         Saldo Akhir Laporan Harian
                     </div>
-                    <div class="text-xs text-[#0F6E56]">
-                        Kalkulasi otomatis
+                    <div class="text-xs text-zinc-500 dark:text-zinc-400">
+                        Kalkulasi otomatis dari saldo berjalan
                     </div>
                 </div>
-                <div class="text-2xl font-semibold {{ $saldoAkhir < 0 ? 'text-red-600' : 'text-[#0F6E56]' }}">
+                <div class="text-2xl font-semibold {{ $saldoAkhir < 0 ? 'text-red-600 dark:text-red-400' : 'text-[#0F6E56] dark:text-emerald-400' }}">
                     Rp {{ number_format($saldoAkhir, 0, ',', '.') }}
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Action Bar Bawah -->
-    <div class="bg-white border border-gray-200 rounded-md p-3 shadow-sm flex flex-wrap items-center justify-end gap-2 no-print">
-        @if(!$laporan->isClosed())
-            <button type="button" id="btnTutupBukuHarian" onclick="handleTutupBukuClick()"
-                    class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 text-sm rounded-md font-medium transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-                    title="Tutup Buku Harian">
-                <svg id="btnTutupBukuIcon" class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <span id="btnTutupBukuText">Tutup Buku Harian</span>
-            </button>
-        @endif
-
+    {{-- Action Bar Bawah --}}
+    <div class="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-zinc-200/80 bg-white p-3 no-print dark:border-white/8 dark:bg-[#11151f]">
         <a href="{{ route('riwayat.export', $tanggal) }}"
-           class="bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 px-4 py-2 text-sm rounded-md font-medium transition inline-flex items-center gap-1.5">
-            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+           class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/10 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5">
+            <svg class="h-4 w-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             Export Excel
         </a>
 
         <button type="button" onclick="window.open('/harian/print?tanggal={{ $tanggal }}', '_blank')"
-                class="bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 px-4 py-2 text-sm rounded-md font-medium transition inline-flex items-center gap-1.5 cursor-pointer">
-            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5">
+            <svg class="h-4 w-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
             </svg>
-            Print Laporan
+            Print laporan
         </button>
 
+        @if(!$laporan->isClosed())
+            <button type="button" id="btnTutupBukuHarian" onclick="handleTutupBukuClick()"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-4 text-xs font-medium text-white transition-colors hover:bg-amber-700 cursor-pointer"
+                    title="Tutup buku harian">
+                <svg id="btnTutupBukuIcon" class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span id="btnTutupBukuText">Tutup buku harian</span>
+            </button>
+        @endif
+
         @if($laporan->isClosed())
-        <button type="button" onclick="window.open('/harian/print-barcode?tanggal={{ $tanggal }}', '_blank')"
-                class="bg-[#0F6E56] text-white hover:bg-[#085041] px-4 py-2 text-sm rounded-md font-medium transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-                title="Cetak struk laporan dengan Barcode 1D & QR Code Verifikasi Keaslian">
-            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-            </svg>
-            Cetak Struk Barcode / QR
-        </button>
+            <button type="button" onclick="window.open('/harian/print-barcode?tanggal={{ $tanggal }}', '_blank')"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-4 text-xs font-medium text-white transition-colors hover:bg-[#085041] cursor-pointer"
+                    title="Cetak struk laporan dengan Barcode 1D dan QR Code verifikasi keaslian">
+                <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+                Cetak struk barcode / QR
+            </button>
         @endif
     </div>
 

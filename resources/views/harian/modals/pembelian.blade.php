@@ -1,5 +1,5 @@
 <!-- ================= MODAL TAMBAH PEMBELIAN ================= -->
-<div id="modalPembelian" class="modal-backdrop-anim fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4 no-print">
+<div id="modalPembelian" class="modal-backdrop-anim fixed inset-0 z-50 hidden bg-zinc-950/55 flex items-center justify-center p-4 no-print">
     <div class="modal-card-anim bg-white dark:bg-[#0f172a] rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200/80 dark:border-slate-800 ring-1 ring-black/5 dark:ring-white/10">
         <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-[#0c1322]">
             <h3 class="font-bold text-sm text-gray-900 dark:text-white">Tambah Entri Pembelian</h3>

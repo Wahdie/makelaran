@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\LegacyPasswordVerifier;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
 class SupervisorAuthService
@@ -215,22 +215,6 @@ class SupervisorAuthService
      */
     public function checkPassword(string $inputPassword, string $userPassword): bool
     {
-        if ($userPassword === '') {
-            return false;
-        }
-
-        if (str_starts_with($userPassword, '$2y$') || str_starts_with($userPassword, '$2a$') || str_starts_with($userPassword, '$2b$')) {
-            return Hash::check($inputPassword, $userPassword);
-        }
-
-        if (strlen($userPassword) === 32) {
-            return hash_equals(strtolower($userPassword), md5($inputPassword));
-        }
-
-        if (strlen($userPassword) === 40) {
-            return hash_equals(strtolower($userPassword), sha1($inputPassword));
-        }
-
-        return hash_equals($userPassword, $inputPassword);
+        return LegacyPasswordVerifier::verify($inputPassword, $userPassword);
     }
 }

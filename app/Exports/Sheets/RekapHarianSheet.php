@@ -121,19 +121,10 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
             foreach ($laporans as $lap) {
                 $beli = (float) ($pembelianSums[$lap->id] ?? 0);
                 $jual = (float) ($penjualanSums[$lap->id] ?? 0);
+                $ringkasan = $lap->hitungRingkasanDenganTotal($beli, $jual);
 
-                $labaRugi = $jual - $beli;
-                $laba = max(0, $labaRugi);
-                $rugi = max(0, -$labaRugi);
-
-                $saldoAkhir = (float) $lap->saldo_awal
-                    + (float) $lap->tambahan_modal
-                    + (float) $lap->pinjam_modal_kasir
-                    + $laba
-                    - $rugi
-                    - (float) $lap->setor_laba_mkl
-                    - (float) $lap->setor_modal_mkl
-                    + (float) $lap->pembulatan;
+                $labaRugi = $ringkasan['laba_rugi'];
+                $saldoAkhir = $ringkasan['saldo_akhir'];
 
                 $sumPinjamKasir += (float) $lap->pinjam_modal_kasir;
                 $sumTambahanModal += (float) $lap->tambahan_modal;
@@ -241,20 +232,11 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                 if ($lap) {
                     $beli = (float) ($pembelianSums[$lap->id] ?? 0);
                     $jual = (float) ($penjualanSums[$lap->id] ?? 0);
+                    $ringkasan = $lap->hitungRingkasanDenganTotal($beli, $jual);
 
-                    $labaRugi = $jual - $beli;
-                    $laba = max(0, $labaRugi);
-                    $rugi = max(0, -$labaRugi);
-
+                    $labaRugi = $ringkasan['laba_rugi'];
                     $saldoAwal = (float) $lap->saldo_awal;
-                    $saldoAkhir = $saldoAwal
-                        + (float) $lap->tambahan_modal
-                        + (float) $lap->pinjam_modal_kasir
-                        + $laba
-                        - $rugi
-                        - (float) $lap->setor_laba_mkl
-                        - (float) $lap->setor_modal_mkl
-                        + (float) $lap->pembulatan;
+                    $saldoAkhir = $ringkasan['saldo_akhir'];
 
                     $runningSaldo = $saldoAkhir;
 

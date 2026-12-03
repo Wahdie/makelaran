@@ -1,5 +1,5 @@
 <!-- ================= MODAL LIHAT ATTACHMENT DENGAN ZOOM IN / ZOOM OUT ================= -->
-<div id="modalAttachment" class="modal-backdrop-anim fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none no-print">
+<div id="modalAttachment" class="modal-backdrop-anim fixed inset-0 z-50 hidden bg-zinc-950/65 flex items-center justify-center p-3 sm:p-5 select-none no-print">
     <div class="modal-card-anim bg-white dark:bg-[#0f172a] rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200/80 dark:border-slate-800 ring-1 ring-black/5 dark:ring-white/10">
         <!-- Header Modal Attachment -->
         <div class="px-5 py-3 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#0c1322]">

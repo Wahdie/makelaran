@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Laporan Makelaran' }} - Warna Abadi</title>
-    {{-- logo di tab (background kuning) --}}
     <link rel="icon" type="image/png" href="{{ asset('images/favicon-yellow.png') }}?v=1">
     <link rel="apple-touch-icon" href="{{ asset('images/favicon-yellow.png') }}?v=1">
-    <!-- Script Dark Mode Persistence -->
+
+    {{-- Dark mode persistence --}}
     <script>
         if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.classList.add('dark');
@@ -16,12 +16,8 @@
             document.documentElement.classList.remove('dark');
         }
     </script>
-    <!-- Google Fonts: Plus Jakarta Sans for uniform professional typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Local Vendor: jQuery & Select2 -->
+    {{-- Local Vendor: jQuery & Select2 (tanpa CDN) --}}
     <link rel="stylesheet" href="{{ asset('vendor/select2/select2.min.css') }}">
     <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
@@ -34,91 +30,82 @@
             text-security: disc !important;
         }
 
-        /* Modern Select2 Styling for Tailwind & Warna Abadi Theme */
+        /* Select2 tenang selaras grid 4px & tema terang/gelap */
         .select2-container--default .select2-selection--single {
-            height: 38px !important;
-            padding: 5px 10px !important;
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 0.5rem !important;
+            height: 36px !important;
+            padding: 4px 10px !important;
+            border: 1px solid #d4d4d8 !important;
+            border-radius: 8px !important;
             background-color: #ffffff !important;
             display: flex !important;
             align-items: center !important;
-            transition: all 0.15s ease-in-out;
+            transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         .dark .select2-container--default .select2-selection--single {
-            background-color: #070b12 !important;
-            border-color: #334155 !important;
+            background-color: #0b0e14 !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
         }
         .select2-container--default.select2-container--open .select2-selection--single,
         .select2-container--default .select2-selection--single:focus {
             border-color: #0F6E56 !important;
-            box-shadow: 0 0 0 2px rgba(15, 110, 86, 0.2) !important;
+            box-shadow: 0 0 0 2px rgba(15, 110, 86, 0.16) !important;
         }
         .dark .select2-container--default.select2-container--open .select2-selection--single,
         .dark .select2-container--default .select2-selection--single:focus {
-            border-color: #10B981 !important;
-            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25) !important;
+            border-color: #34d399 !important;
+            box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.2) !important;
         }
         .select2-container--default .select2-selection--single .select2-selection__rendered {
-            font-size: 0.75rem !important; /* 12px / text-xs */
-            font-weight: 600 !important;
-            color: #1e293b !important;
-            line-height: normal !important;
-            padding-left: 2px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #18181b !important;
+            line-height: 20px !important;
+            padding-left: 0 !important;
             padding-right: 20px !important;
         }
         .dark .select2-container--default .select2-selection--single .select2-selection__rendered {
-            color: #f8fafc !important;
+            color: #f4f4f5 !important;
         }
         .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 36px !important;
+            height: 34px !important;
             right: 8px !important;
         }
         .select2-dropdown {
-            border: 1px solid #e2e8f0 !important;
-            border-radius: 0.75rem !important;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+            border: 1px solid #e4e4e7 !important;
+            border-radius: 10px !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
             overflow: hidden !important;
             z-index: 99999 !important;
             background-color: #ffffff !important;
         }
         .dark .select2-dropdown {
-            background-color: #0f172a !important;
-            border-color: #1e293b !important;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6) !important;
+            background-color: #11151f !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
         }
         .select2-search--dropdown {
             padding: 8px !important;
         }
         .select2-search--dropdown .select2-search__field {
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 0.5rem !important;
+            border: 1px solid #d4d4d8 !important;
+            border-radius: 6px !important;
             padding: 6px 10px !important;
-            font-size: 0.75rem !important;
+            font-size: 13px !important;
             outline: none !important;
             width: 100% !important;
         }
         .dark .select2-search--dropdown .select2-search__field {
-            background-color: #070b12 !important;
-            border-color: #334155 !important;
-            color: #f8fafc !important;
-        }
-        .select2-search--dropdown .select2-search__field:focus {
-            border-color: #0F6E56 !important;
-            box-shadow: 0 0 0 2px rgba(15, 110, 86, 0.2) !important;
-        }
-        .dark .select2-search--dropdown .select2-search__field:focus {
-            border-color: #10B981 !important;
-            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25) !important;
+            background-color: #0b0e14 !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+            color: #f4f4f5 !important;
         }
         .select2-results__option {
-            font-size: 0.75rem !important;
+            font-size: 13px !important;
             padding: 7px 12px !important;
-            font-weight: 500 !important;
-            color: #334155 !important;
+            color: #27272a !important;
         }
         .dark .select2-results__option {
-            color: #cbd5e1 !important;
+            color: #d4d4d8 !important;
         }
         .select2-container--default .select2-results__option--highlighted[aria-selected] {
             background-color: #0F6E56 !important;
@@ -129,13 +116,13 @@
             color: #ffffff !important;
         }
         .select2-container--default .select2-results__option[aria-selected=true] {
-            background-color: #E1F5EE !important;
+            background-color: #f4f4f5 !important;
             color: #0F6E56 !important;
-            font-weight: 700 !important;
+            font-weight: 500 !important;
         }
         .dark .select2-container--default .select2-results__option[aria-selected=true] {
-            background-color: rgba(5, 150, 105, 0.25) !important;
-            color: #34d399 !important;
+            background-color: rgba(52, 211, 153, 0.14) !important;
+            color: #6ee7b7 !important;
         }
 
         @media print {
@@ -157,102 +144,85 @@
         }
     </style>
 </head>
-<body class="bg-[#f8fafc] dark:bg-[#070b12] min-h-screen flex flex-col font-sans antialiased text-slate-800 dark:text-slate-100 transition-colors duration-150">
+<body class="min-h-screen flex flex-col bg-[#fafafa] text-zinc-900 font-sans antialiased dark:bg-[#0b0e14] dark:text-zinc-100">
 
-    <!-- Top Bar: Logo Warna Abadi & User Icons -->
-    <header class="bg-white dark:bg-[#0c1322] border-b border-slate-200 dark:border-slate-800/80 no-print sticky top-0 z-40 transition-colors duration-150">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <!-- Sisi Kiri: Logo Warna Abadi -->
-                <div class="flex items-center space-x-3">
-                    <a href="{{ route('harian.index') }}" class="flex items-center space-x-2.5 group">
-                        <!-- Yellow Rounded Icon with Official Warna Abadi Logo -->
-                        <div class="w-10 h-10 rounded-xl bg-[#Fee600] p-1.5 flex items-center justify-center shadow-xs overflow-hidden flex-shrink-0 border border-amber-300">
-                            <img src="{{ asset('images/logowawawa.png') }}" alt="Warna Abadi" class="w-full h-full object-contain">
-                        </div>
-                        <div class="flex flex-col">
-                            <span class="text-xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">Warna Abadi</span>
-                            <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-400 tracking-wide uppercase">Sistem Makelaran Web</span>
-                        </div>
-                    </a>
-                </div>
+    {{-- Top Bar & Navigasi Toko --}}
+    <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white no-print [transform:translateZ(0)] dark:border-[#1e2433] dark:bg-[#0f131c]">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="flex h-16 items-center justify-between gap-4">
+                {{-- Brand Logo Warna Abadi --}}
+                <a href="{{ route('harian.index') }}" class="flex items-center gap-3 min-w-0">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-300/80 bg-[#FEE600] p-1">
+                        <img src="{{ asset('images/logowawawa.png') }}" alt="Warna Abadi" class="h-full w-full object-contain">
+                    </div>
+                    <div class="min-w-0">
+                        <div class="truncate text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100">Warna Abadi</div>
+                        <div class="truncate text-xs text-zinc-500 dark:text-zinc-400">Sistem Makelaran Web</div>
+                    </div>
+                </a>
 
-                <!-- Sisi Kanan: Theme Toggle, Bell Icon, User Badge with Dropdown -->
-                <div class="flex items-center space-x-3">
-                    <!-- Dark / Light Mode Toggle Button -->
+                {{-- Tema & Menu Akun Toko --}}
+                <div class="flex items-center gap-2 shrink-0">
                     <button type="button" id="themeToggleBtn" onclick="toggleTheme()"
-                            class="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-amber-400 transition rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                            title="Beralih Tema Terang / Gelap">
-                        <!-- Sun Icon (matching Warna Abadi UI) -->
-                        <svg id="themeIconSun" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <circle cx="12" cy="12" r="4" stroke-width="2" />
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-100 cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:bg-white/5"
+                            title="Ganti tema terang atau gelap" aria-label="Ganti tema">
+                        {{-- Opsi 1: mode terang tampil bulan (pindah ke gelap), mode gelap tampil matahari (pindah ke terang) --}}
+                        <svg id="themeIconMoon" class="h-4 w-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                         </svg>
-                        <!-- Moon Icon (shown in dark mode) -->
-                        <svg id="themeIconMoon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        <svg id="themeIconSun" class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="4" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
                         </svg>
                     </button>
 
-                    <div class="h-6 w-px bg-slate-200 dark:bg-slate-800"></div>
-
-                    <!-- User Badge with Dropdown Menu -->
                     @auth('makelaran')
                         @php
                             $user = Auth::guard('makelaran')->user();
-                            $storeCode = session('kode_toko') ?? $user->kode_toko ?? '-';
+                            $storeCode = session('kode_toko') ?? $user->kode_toko ?? '';
                             $storeName = session('store_call') ?? $user->nama_toko ?? $user->username;
                         @endphp
-                        <div class="relative pl-1">
-                            <!-- Dropdown Trigger Button -->
+                        <div class="relative">
                             <button type="button" id="userDropdownBtn" onclick="toggleUserDropdown()"
-                                    class="flex items-center space-x-2.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition cursor-pointer focus:outline-none">
-                                <div class="relative">
-                                    <div class="w-10 h-10 rounded-full bg-[#0F6E56] dark:bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
-                                            <path d="M4 4h16v2.5H4V4zm1 4h14l-1.5 11.5a1.5 1.5 0 01-1.5 1.3H7a1.5 1.5 0 01-1.5-1.3L4 8zm3 2v8h2v-8H7zm4 0v8h2v-8h-2zm4 0v8h2v-8h-2z"/>
-                                        </svg>
-                                    </div>
-                                    <span class="absolute bottom-0 right-0 w-3 h-3 bg-[#10b981] border-2 border-white dark:border-[#0c1322] rounded-full"></span>
-                                </div>
-                                <div class="hidden sm:flex flex-col text-left">
-                                    <span class="text-xs font-bold text-slate-800 dark:text-white leading-tight">{{ $user->username }}</span>
-                                    <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{{ $storeCode }}</span>
-                                </div>
-                                <svg class="w-4 h-4 text-slate-400 dark:text-slate-400 transition-transform duration-200" id="userDropdownChevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                    class="flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 transition-colors hover:bg-zinc-100 cursor-pointer focus:outline-none dark:border-white/10 dark:bg-transparent dark:hover:bg-white/5">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-[11px] font-medium text-white dark:bg-zinc-200 dark:text-zinc-900">
+                                    {{ strtoupper(substr((string) ($user->username ?? 'T'), 0, 1)) }}
+                                </span>
+                                <span class="hidden sm:flex flex-col text-left leading-none">
+                                    <span class="text-xs font-medium text-zinc-900 dark:text-zinc-100">{{ $user->username }}</span>
+                                    <span class="mt-0.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{{ $storeCode }}</span>
+                                </span>
+                                <svg class="h-3.5 w-3.5 text-zinc-400 transition-transform duration-150" id="userDropdownChevron" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                 </svg>
                             </button>
 
-                            <!-- Dropdown Menu Box -->
                             <div id="userDropdownMenu"
-                                 class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-[#0f172a] border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl py-2 z-50 animate-in fade-in zoom-in duration-100">
-                                <div class="px-4 py-2.5 border-b border-gray-100 dark:border-slate-800">
-                                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $storeName }}</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Kode Toko: <span class="font-bold text-[#0F6E56] dark:text-emerald-400">{{ $storeCode }}</span></p>
+                                 class="hidden absolute right-0 z-50 mt-2 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-white/10 dark:bg-[#151a26]">
+                                <div class="border-b border-zinc-200/70 px-3 py-2 dark:border-white/8">
+                                    <p class="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">{{ $storeName }}</p>
+                                    <p class="mt-0.5 font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $storeCode }}</p>
                                 </div>
 
                                 <div class="py-1">
                                     <a href="{{ route('profil.index') }}"
-                                       class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/70 transition">
-                                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/6">
+                                        <svg class="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                         </svg>
-                                        Profil Akun Toko
+                                        Profil akun toko
                                     </a>
                                 </div>
 
-                                <div class="border-t border-gray-100 dark:border-slate-800 my-1"></div>
-
-                                <div class="px-2">
+                                <div class="border-t border-zinc-200/70 pt-1 dark:border-white/8">
                                     <form id="logoutForm" action="{{ route('logout') }}" method="POST">
                                         @csrf
                                         <button type="button" onclick="confirmLogout()"
-                                                class="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition text-left cursor-pointer">
-                                            <svg class="w-4 h-4 text-red-500 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-50 cursor-pointer dark:text-red-400 dark:hover:bg-red-950/30">
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                                             </svg>
-                                            Keluar (Logout)
+                                            Keluar
                                         </button>
                                     </form>
                                 </div>
@@ -263,67 +233,40 @@
             </div>
         </div>
 
-        <!-- Sub-header: Navigation Bar Pill-style -->
-        <div class="bg-white dark:bg-[#0c1322] border-t border-slate-100 dark:border-slate-800/80 transition-colors duration-150">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between py-1">
-                    <nav class="flex items-center space-x-1 sm:space-x-2" aria-label="Tabs">
-                        <!-- Tab Harian -->
-                        <a href="{{ route('harian.index') }}"
-                           class="px-3.5 py-2 text-sm inline-flex items-center gap-2 transition {{ request()->routeIs('harian.*') ? 'border-b-2 border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400 font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200 border-b-2 border-transparent font-medium' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('harian.*') ? 'text-[#0F6E56] dark:text-emerald-400' : 'text-gray-400 dark:text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            Dashboards (Harian)
-                        </a>
+        {{-- Sub-header Tab Navigasi --}}
+        <div class="border-t border-zinc-200/70 bg-white dark:border-white/8 dark:bg-[#0f131c]">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <nav class="flex items-center gap-1" aria-label="Navigasi toko">
+                    <a href="{{ route('harian.index') }}"
+                       class="inline-flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors {{ request()->routeIs('harian.*') ? 'border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400' : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' }}">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>Harian</span>
+                    </a>
 
-                        <!-- Tab Rekap & Riwayat (Disatukan) -->
-                        <a href="{{ route('riwayat.index') }}"
-                           class="px-3.5 py-2 text-sm inline-flex items-center gap-2 transition {{ request()->routeIs('riwayat.*') ? 'border-b-2 border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400 font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200 border-b-2 border-transparent font-medium' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('riwayat.*') ? 'text-[#0F6E56] dark:text-emerald-400' : 'text-gray-400 dark:text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            Rekap &amp; Riwayat
-                        </a>
+                    <a href="{{ route('riwayat.index') }}"
+                       class="inline-flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors {{ request()->routeIs('riwayat.*') ? 'border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400' : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' }}">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span>Rekap &amp; Riwayat</span>
+                    </a>
 
-                        <!-- Tab Profil -->
-                        <a href="{{ route('profil.index') }}"
-                           class="px-3.5 py-2 text-sm inline-flex items-center gap-2 transition {{ request()->routeIs('profil.*') ? 'border-b-2 border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400 font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200 border-b-2 border-transparent font-medium' }}">
-                            <svg class="w-4 h-4 {{ request()->routeIs('profil.*') ? 'text-[#0F6E56] dark:text-emerald-400' : 'text-gray-400 dark:text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                            Profil
-                        </a>
-                    </nav>
-
-                    <!-- Right Side: Buku Panduan (Tanpa tombol keluar terpisah) -->
-                    <div class="flex items-center space-x-3 text-xs">
-                        <span class="text-slate-500 dark:text-slate-400 flex items-center gap-1.5 hidden sm:inline-flex">
-                            <svg class="w-4 h-4 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                            </svg>
-                            Buku Panduan
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
-                        <span class="text-slate-500 dark:text-slate-400 flex items-center gap-1.5 hidden sm:inline-flex">
-                            <svg class="w-4 h-4 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                            </svg>
-                            Buku Panduan
-                        </span>
-                    </div>
-                </div>
+                    <a href="{{ route('profil.index') }}"
+                       class="inline-flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors {{ request()->routeIs('profil.*') ? 'border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400' : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' }}">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        <span>Profil</span>
+                    </a>
+                </nav>
             </div>
         </div>
     </header>
 
-    <!-- Konten Utama Halaman -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <!-- Flash Alert Messages (SweetAlert + Toast Handler) -->
+    {{-- Konten Utama --}}
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
         @if(session('success'))
             <script>
                 document.addEventListener('DOMContentLoaded', function() {
@@ -355,37 +298,32 @@
         @yield('content')
     </main>
 
-    <footer class="bg-white dark:bg-[#0c1322] border-t border-slate-200 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400 no-print transition-colors duration-150">
-        &copy; {{ date('Y') }} PT Cat Warna Abadi &bull; Sistem Makelaran Web
+    <footer class="border-t border-zinc-200 bg-white py-3 text-center text-xs text-zinc-500 no-print dark:border-[#1e2433] dark:bg-[#0f131c] dark:text-zinc-400">
+        &copy; {{ date('Y') }} PT Cat Warna Abadi &middot; Sistem Makelaran Web
     </footer>
 
-    <!-- Theme Toggle & Dropdown Scripts -->
     <script>
-        // Update Theme Icon based on current mode
         function updateThemeIcons() {
             const isDark = document.documentElement.classList.contains('dark');
             const sunIcon = document.getElementById('themeIconSun');
             const moonIcon = document.getElementById('themeIconMoon');
             if (isDark) {
-                sunIcon?.classList.add('hidden');
-                moonIcon?.classList.remove('hidden');
-            } else {
                 sunIcon?.classList.remove('hidden');
                 moonIcon?.classList.add('hidden');
+            } else {
+                sunIcon?.classList.add('hidden');
+                moonIcon?.classList.remove('hidden');
             }
         }
 
-        // Toggle Dark / Light Theme
         function toggleTheme() {
             const isDark = document.documentElement.classList.toggle('dark');
             localStorage.theme = isDark ? 'dark' : 'light';
             updateThemeIcons();
         }
 
-        // Initialize icons on DOM load
         document.addEventListener('DOMContentLoaded', updateThemeIcons);
 
-        // Toggle User Dropdown Menu
         function toggleUserDropdown() {
             const menu = document.getElementById('userDropdownMenu');
             const chevron = document.getElementById('userDropdownChevron');
@@ -393,7 +331,6 @@
             chevron?.classList.toggle('rotate-180');
         }
 
-        // Close dropdown when clicked outside
         document.addEventListener('click', function(e) {
             const btn = document.getElementById('userDropdownBtn');
             const menu = document.getElementById('userDropdownMenu');
@@ -406,7 +343,6 @@
             }
         });
 
-        // SweetAlert Confirm Logout
         function confirmLogout() {
             if (window.Swal) {
                 Swal.fire({

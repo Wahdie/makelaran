@@ -109,13 +109,22 @@ class FormatDesktopHarianSheet implements FromArray, WithStrictNullComparison, W
         $totalPembelian = (float) $pembelianList->sum('harga_total');
         $totalPenjualan = (float) $notaList->sum(fn ($nota) => (float) $nota->items->sum('total'));
 
-        $labaRugi = $totalPenjualan - $totalPembelian;
-        $labaPenjualan = max(0, $labaRugi);
-        $rugiPenjualan = max(0, -$labaRugi);
+        $ringkasan = $laporan
+            ? $laporan->hitungRingkasanDenganTotal($totalPembelian, $totalPenjualan)
+            : LaporanHarian::hitungRingkasanDariKomponen(
+                $saldoAwal,
+                $pinjamModal,
+                $tambahanModal,
+                $totalPembelian,
+                $totalPenjualan,
+                $setorLaba,
+                $setorModal,
+                $pembulatan
+            );
 
-        $saldoAkhir = $laporan
-            ? $laporan->hitungSaldoAkhir()
-            : ($saldoAwal + $tambahanModal + $pinjamModal + $labaPenjualan - $rugiPenjualan - $setorLaba - $setorModal + $pembulatan);
+        $labaPenjualan = $ringkasan['laba'];
+        $rugiPenjualan = $ringkasan['rugi'];
+        $saldoAkhir = $ringkasan['saldo_akhir'];
 
         // Akumulasi Total Laba/Rugi Bulanan (dari awal bulan hingga tanggal laporan)
         $startOfMonth = Carbon::parse($this->tanggal)->startOfMonth()->format('Y-m-d');

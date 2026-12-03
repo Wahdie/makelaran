@@ -102,23 +102,99 @@ class LaporanHarian extends Model
     }
 
     /**
+     * Rumus murni tunggal (single source of truth) untuk menghitung Laba/Rugi dan Saldo Akhir
+     * dari komponen keuangan laporan harian.
+     *
+     * Saldo Akhir = Saldo Awal + Tambahan Modal + Pinjam Modal Kasir + Laba - Rugi
+     *               - Setor Laba - Setor Modal + Pembulatan
+     *
+     * @return array{
+     *     total_pembelian: float,
+     *     total_penjualan: float,
+     *     laba_rugi: float,
+     *     laba: float,
+     *     rugi: float,
+     *     saldo_akhir: float
+     * }
+     */
+    public static function hitungRingkasanDariKomponen(
+        float $saldoAwal,
+        float $pinjamModalKasir,
+        float $tambahanModal,
+        float $totalPembelian,
+        float $totalPenjualan,
+        float $setorLabaMkl,
+        float $setorModalMkl,
+        float $pembulatan
+    ): array {
+        $labaRugi = $totalPenjualan - $totalPembelian;
+        $laba = max(0.0, $labaRugi);
+        $rugi = max(0.0, -$labaRugi);
+
+        $saldoAkhir = $saldoAwal
+            + $tambahanModal
+            + $pinjamModalKasir
+            + $laba
+            - $rugi
+            - $setorLabaMkl
+            - $setorModalMkl
+            + $pembulatan;
+
+        return [
+            'total_pembelian' => $totalPembelian,
+            'total_penjualan' => $totalPenjualan,
+            'laba_rugi' => $labaRugi,
+            'laba' => $laba,
+            'rugi' => $rugi,
+            'saldo_akhir' => $saldoAkhir,
+        ];
+    }
+
+    /**
+     * Hitung ringkasan keuangan model ini memakai total pembelian & penjualan yang sudah diagregasi
+     * (menghindari query tambahan / N+1 pada rekap dan dashboard).
+     *
+     * @return array{
+     *     total_pembelian: float,
+     *     total_penjualan: float,
+     *     laba_rugi: float,
+     *     laba: float,
+     *     rugi: float,
+     *     saldo_akhir: float
+     * }
+     */
+    public function hitungRingkasanDenganTotal(float $totalPembelian, float $totalPenjualan): array
+    {
+        return self::hitungRingkasanDariKomponen(
+            (float) $this->saldo_awal,
+            (float) $this->pinjam_modal_kasir,
+            (float) $this->tambahan_modal,
+            $totalPembelian,
+            $totalPenjualan,
+            (float) $this->setor_laba_mkl,
+            (float) $this->setor_modal_mkl,
+            (float) $this->pembulatan
+        );
+    }
+
+    /**
+     * Hitung saldo akhir memakai total pembelian & penjualan yang sudah diagregasi.
+     */
+    public function hitungSaldoAkhirDenganTotal(float $totalPembelian, float $totalPenjualan): float
+    {
+        return $this->hitungRingkasanDenganTotal($totalPembelian, $totalPenjualan)['saldo_akhir'];
+    }
+
+    /**
      * Hitung saldo akhir sebuah record laporan harian.
-     * Rumus: Saldo Awal + Tambahan Modal + Pinjam Modal Kasir + Laba - Rugi - Setor Laba - Setor Modal + Pembulatan
+     * Rumus mengacu pada single source of truth hitungRingkasanDariKomponen().
      */
     public function hitungSaldoAkhir(): float
     {
-        $labaRugi = $this->hitungLabaRugi();
-        $laba = max(0, $labaRugi);
-        $rugi = max(0, -$labaRugi);
-
-        return (float) $this->saldo_awal
-            + (float) $this->tambahan_modal
-            + (float) $this->pinjam_modal_kasir
-            + $laba
-            - $rugi
-            - (float) $this->setor_laba_mkl
-            - (float) $this->setor_modal_mkl
-            + (float) $this->pembulatan;
+        return $this->hitungSaldoAkhirDenganTotal(
+            $this->hitungTotalPembelian(),
+            $this->hitungTotalPenjualan()
+        );
     }
 
     /**
