@@ -11,9 +11,11 @@
 @php
     $grand = $rekap['grand_total'];
     $fmtRp = fn (float|int $val): string => ($val < 0 ? '-Rp ' : 'Rp ').number_format(abs($val), 0, ',', '.');
+    $bulanParam = \Carbon\Carbon::parse($filters['start_date'])->format('Y-m');
     $flatRows = [];
     foreach ($rekap['areas'] as $areaGroup) {
         foreach ($areaGroup['stores'] as $storeRow) {
+            $storeId = (int) ($storeRow['store_id'] ?? 0);
             $flatRows[] = [
                 'kode_area' => $areaGroup['kode_area'],
                 'nama_area' => $areaGroup['nama_area'],
@@ -29,10 +31,9 @@
                 'hari_belum_tutup_buku' => (int) $storeRow['hari_belum_tutup_buku'],
                 'has_activity' => (bool) $storeRow['has_activity'],
                 'has_transaction' => (bool) ($storeRow['has_transaction'] ?? false),
-                'laporan_url' => route('admin.laporan.index', array_merge($filters['query_params'], [
-                    'areas' => [$areaGroup['kode_area']],
-                    'stores' => [$storeRow['kode_toko']],
-                ])),
+                'laporan_url' => $storeId > 0
+                    ? route('admin.laporan.toko', ['storeId' => $storeId, 'bulan' => $bulanParam])
+                    : route('admin.laporan.index', ['bulan' => $bulanParam]),
             ];
         }
     }
@@ -54,7 +55,7 @@
             <span>Area <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ count($rekap['areas']) }}</span></span>
             <span>Toko bertransaksi <span class="font-medium text-[#0F6E56] dark:text-emerald-400">{{ $grand['transaction_store_count'] ?? $grand['active_store_count'] }}</span> / {{ $grand['store_count'] }}</span>
             <span>Hari aktif <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ number_format($grand['hari_aktif'], 0, ',', '.') }}</span></span>
-            <span>Belum tutup buku <span class="font-medium {{ $grand['hari_belum_tutup_buku'] > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100' }}">{{ number_format($grand['hari_belum_tutup_buku'], 0, ',', '.') }}</span></span>
+            <span>Belum tutup laporan <span class="font-medium {{ $grand['hari_belum_tutup_buku'] > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100' }}">{{ number_format($grand['hari_belum_tutup_buku'], 0, ',', '.') }}</span></span>
         </div>
 
         <label class="inline-flex items-center gap-2 cursor-pointer select-none text-zinc-700 dark:text-zinc-300">
@@ -79,7 +80,7 @@
                         <th class="whitespace-nowrap px-3 py-3 text-right">Saldo akhir</th>
                         <th class="whitespace-nowrap px-3 py-3 text-center">Nota</th>
                         <th class="whitespace-nowrap px-3 py-3 text-center">Hari aktif</th>
-                        <th class="whitespace-nowrap px-3 py-3 text-center">Belum tutup buku</th>
+                        <th class="whitespace-nowrap px-3 py-3 text-center">Belum tutup laporan</th>
                         <th class="w-16 px-3 py-3 text-center">Aksi</th>
                     </tr>
                 </thead>

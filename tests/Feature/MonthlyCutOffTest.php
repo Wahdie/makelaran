@@ -4,10 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\LaporanHarian;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class MonthlyCutOffTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** @var array<int, string> */
+    protected array $connectionsToTransact = ['db_makelaran'];
+
     protected function getTestUser(): ?User
     {
         return User::first();

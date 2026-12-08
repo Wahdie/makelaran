@@ -124,6 +124,18 @@
             background-color: rgba(52, 211, 153, 0.14) !important;
             color: #6ee7b7 !important;
         }
+        .select2-results__group {
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            color: #0F6E56 !important;
+            background-color: #f4f4f5 !important;
+            padding: 6px 10px !important;
+            letter-spacing: 0.02em;
+        }
+        .dark .select2-results__group {
+            color: #6ee7b7 !important;
+            background-color: #161b26 !important;
+        }
 
         @media print {
             .no-print {
@@ -204,17 +216,7 @@
                                     <p class="mt-0.5 font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $storeCode }}</p>
                                 </div>
 
-                                <div class="py-1">
-                                    <a href="{{ route('profil.index') }}"
-                                       class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/6">
-                                        <svg class="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                        </svg>
-                                        Profil akun toko
-                                    </a>
-                                </div>
-
-                                <div class="border-t border-zinc-200/70 pt-1 dark:border-white/8">
+                                <div class="pt-1">
                                     <form id="logoutForm" action="{{ route('logout') }}" method="POST">
                                         @csrf
                                         <button type="button" onclick="confirmLogout()"
@@ -253,12 +255,12 @@
                         <span>Rekap &amp; Riwayat</span>
                     </a>
 
-                    <a href="{{ route('profil.index') }}"
-                       class="inline-flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors {{ request()->routeIs('profil.*') ? 'border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400' : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' }}">
+                    <a href="{{ route('detail-item.index') }}"
+                       class="inline-flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors {{ request()->routeIs('detail-item.*') ? 'border-[#0F6E56] text-[#0F6E56] dark:border-emerald-400 dark:text-emerald-400' : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' }}">
                         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                         </svg>
-                        <span>Profil</span>
+                        <span>Detail Item</span>
                     </a>
                 </nav>
             </div>

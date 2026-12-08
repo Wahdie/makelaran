@@ -13,6 +13,7 @@ use App\Services\Admin\AdminReportQueryService;
 use App\Services\Admin\StoreAreaService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
@@ -40,6 +41,8 @@ class AdminPagesTest extends TestCase
 
         $mock = Mockery::mock(AdminAccessService::class);
         $mock->shouldReceive('hasAccess')->andReturn(true);
+        $mock->shouldReceive('isSuperAdmin')->andReturn(true);
+        $mock->shouldReceive('isAreaManager')->andReturn(false);
         $mock->shouldReceive('clearCache')->andReturnNull();
         $this->app->instance(AdminAccessService::class, $mock);
 
@@ -101,7 +104,6 @@ class AdminPagesTest extends TestCase
             'nota_penjualan_id' => $nota->id,
             'nama_barang' => 'Cat Dulux Uji',
             'qty' => 2,
-            'satuan' => 'kaleng',
             'harga_satuan' => 175_000,
             'total' => 350_000,
         ]);
@@ -122,37 +124,30 @@ class AdminPagesTest extends TestCase
         $dashRes->assertSee('Belum ada laporan');
         $this->assertStringContainsString('no-store', (string) $dashRes->headers->get('Cache-Control'));
 
-        // 2. /admin/laporan tanpa parameter default ke mode harian (hari ini) agar load awal ringan
+        // 2. /admin/laporan (B1: hierarki bulanan 4 level menggantikan tabel flat DataTables)
+        $this->assertFalse(Route::has('admin.laporan.data'));
+        $bulanParam = '2024-04';
+
         $defaultLapRes = $this->get(route('admin.laporan.index'));
         $defaultLapRes->assertStatus(200);
-        $defaultLapRes->assertSee('Periode '.Carbon::today()->format('d/m/Y'));
+        $defaultLapRes->assertSee('Daftar Area');
+        $defaultLapRes->assertDontSee('laporanDataTable');
 
-        // 2b. /admin/laporan (DataTables server-side view + endpoint JSON)
-        $lapRes = $this->get(route('admin.laporan.index', [
-            'periode' => 'harian',
-            'tanggal' => $tgl,
-            'stores' => [$toko1['kode_toko'], $toko2['kode_toko']],
-        ]));
+        // Level 1 (Daftar Area) -> Level 2 (Daftar Toko) -> Level 3 (Daftar Hari)
+        $lapRes = $this->get(route('admin.laporan.index', ['bulan' => $bulanParam]));
         $lapRes->assertStatus(200);
-        $lapRes->assertSee('laporanDataTable');
-        $lapRes->assertSee('Total halaman ini');
-        $lapRes->assertSee('Total seluruh filter');
+        $lapRes->assertSee($toko1['nama_area']);
+        $lapRes->assertSee('April 2024');
 
-        $lapDataRes = $this->getJson(route('admin.laporan.data', [
-            'periode' => 'harian',
-            'tanggal' => $tgl,
-            'stores' => [$toko1['kode_toko'], $toko2['kode_toko']],
-            'draw' => 2,
-            'start' => 0,
-            'length' => 25,
-        ]));
-        $lapDataRes->assertStatus(200);
-        $lapDataRes->assertJsonPath('draw', 2);
-        $lapDataRes->assertJsonPath('recordsTotal', 1);
-        $lapDataRes->assertJsonPath('recordsFiltered', 1);
-        $lapDataRes->assertJsonPath('data.0.id', $laporan->id);
-        $lapDataRes->assertJsonPath('data.0.detail_url', route('admin.laporan.show', $laporan->id));
-        $lapDataRes->assertJsonPath('overall_totals.total_penjualan', 350000);
+        $areaRes = $this->get(route('admin.laporan.area', ['areaId' => $toko1['area_id'], 'bulan' => $bulanParam]));
+        $areaRes->assertStatus(200);
+        $areaRes->assertSee($toko1['store_call']);
+        $areaRes->assertSee('350.000');
+
+        $tokoRes = $this->get(route('admin.laporan.toko', ['storeId' => $toko1['id'], 'bulan' => $bulanParam]));
+        $tokoRes->assertStatus(200);
+        $tokoRes->assertSee('15/04/2024');
+        $tokoRes->assertSee(route('admin.laporan.show', $laporan->id));
 
         // 3. /admin/tutup-buku & /admin/tutup-buku/data (filter tanggal independen)
         $tbRes = $this->get(route('admin.tutup-buku.index', [
@@ -160,7 +155,7 @@ class AdminPagesTest extends TestCase
             'stores' => [$toko1['kode_toko'], $toko2['kode_toko']],
         ]));
         $tbRes->assertStatus(200);
-        $tbRes->assertSee('Monitoring tutup buku');
+        $tbRes->assertSee('Monitoring tutup laporan');
         $tbRes->assertSee('tutupBukuDataTable');
 
         $tbDataRes = $this->getJson(route('admin.tutup-buku.data', [
@@ -175,6 +170,24 @@ class AdminPagesTest extends TestCase
         $tbDataRes->assertJsonPath('counts.closed', 1);
         $tbDataRes->assertJsonPath('counts.belum_ada_laporan', 1);
 
+        // 3b. /admin/tutup-buku mode bulanan menampilkan tanggal awal yang belum ditutup per toko
+        $tbMonthlyRes = $this->getJson(route('admin.tutup-buku.data', [
+            'mode_pantau' => 'bulanan',
+            'bulan_pantau' => '2024-04',
+            'stores' => [$toko1['kode_toko'], $toko2['kode_toko']],
+            'draw' => 1,
+            'start' => 0,
+            'length' => 25,
+        ]));
+        $tbMonthlyRes->assertStatus(200);
+        $tbMonthlyRes->assertJsonPath('recordsTotal', 2);
+        $tbMonthlyRows = collect($tbMonthlyRes->json('data'))->keyBy('kode_toko');
+        $this->assertSame('2024-04-01', $tbMonthlyRows[$toko1['kode_toko']]['tanggal_belum_tutup']);
+        $this->assertSame('01/04/2024', $tbMonthlyRows[$toko1['kode_toko']]['tanggal_belum_tutup_formatted']);
+        $this->assertNotEmpty($tbMonthlyRows[$toko1['kode_toko']]['unclosed_dates']);
+        $this->assertSame('2024-04-01', $tbMonthlyRows[$toko1['kode_toko']]['unclosed_dates'][0]['tanggal']);
+        $this->assertSame('2024-04-01', $tbMonthlyRows[$toko2['kode_toko']]['tanggal_belum_tutup']);
+
         // 4. /admin/laporan/{id} (Detail baca-saja + NIP tersamar)
         $detailRes = $this->get(route('admin.laporan.show', $laporan->id));
         $detailRes->assertStatus(200);
@@ -185,11 +198,10 @@ class AdminPagesTest extends TestCase
         $detailRes->assertDontSee('10999');
         $detailRes->assertDontSee('10888');
 
-        // 5. /admin/laporan/{id}/print
-        $printRes = $this->get(route('admin.laporan.print', $laporan->id));
-        $printRes->assertStatus(200);
-        $printRes->assertSee('LAPORAN MAKELARAN HARIAN');
-        $printRes->assertSee($toko1['store_call']);
+        // 5. /admin/laporan/{id}/print telah dihapus (A5/B3) -> harus 404
+        $this->assertFalse(Route::has('admin.laporan.print'));
+        $printRes = $this->get("/admin/laporan/{$laporan->id}/print");
+        $printRes->assertStatus(404);
 
         // 6. /admin/laporan/{id}/export-harian
         $exportHarianRes = $this->get(route('admin.laporan.exportHarian', $laporan->id));
@@ -292,7 +304,6 @@ class AdminPagesTest extends TestCase
                 'nota_penjualan_id' => $nota->id,
                 'nama_barang' => 'Cat Top10',
                 'qty' => 1,
-                'satuan' => 'kaleng',
                 'harga_satuan' => ($idx + 1) * 100_000,
                 'total' => ($idx + 1) * 100_000,
             ]);
@@ -323,7 +334,8 @@ class AdminPagesTest extends TestCase
             $this->markTestSkipped('Tidak ada user aktif di db_wamb.user.');
         }
 
-        $res = $this->get(route('admin.laporan.index', [
+        // Ringkasan tetap memakai AdminFilterRequest (menolak tanggal masa depan)
+        $res = $this->get(route('admin.dashboard', [
             'periode' => 'harian',
             'tanggal' => Carbon::tomorrow()->format('Y-m-d'),
         ]));
@@ -378,5 +390,60 @@ class AdminPagesTest extends TestCase
 
         $okRes = $this->get(route('admin.pembelian.attachment', $pembelian->id));
         $okRes->assertStatus(200);
+    }
+
+    public function test_rekap_and_dashboard_store_detail_links_point_to_level3_toko_route(): void
+    {
+        if (! $this->actingAsAuthorizedAdmin()) {
+            $this->markTestSkipped('Tidak ada user aktif di db_wamb.user.');
+        }
+
+        $toko = app(StoreAreaService::class)->getActiveRetailStores()->first();
+        if (! $toko) {
+            $this->markTestSkipped('Tidak ada toko aktif di db_wamb.');
+        }
+
+        $lap = LaporanHarian::create([
+            'tanggal' => '2024-05-15',
+            'kode_toko' => $toko['kode_toko'],
+            'saldo_awal' => 100_000,
+            'status' => 'closed',
+        ]);
+        $nota = NotaPenjualan::create([
+            'laporan_harian_id' => $lap->id,
+            'kode_nota' => 'NT-RKP-'.$lap->id,
+            'status' => 'approved',
+        ]);
+        NotaItem::create([
+            'nota_penjualan_id' => $nota->id,
+            'nama_barang' => 'Cat Link Uji',
+            'qty' => 1,
+            'harga_satuan' => 150_000,
+            'total' => 150_000,
+        ]);
+
+        $expectedTokoUrl = route('admin.laporan.toko', [
+            'storeId' => $toko['id'],
+            'bulan' => '2024-05',
+        ]);
+
+        $rekapRes = $this->get(route('admin.rekap.index', [
+            'periode' => 'bulanan',
+            'bulan' => 5,
+            'tahun' => 2024,
+            'stores' => [$toko['kode_toko']],
+        ]));
+        $rekapRes->assertStatus(200);
+        $rekapRes->assertSee($expectedTokoUrl, false);
+
+        $dashRes = $this->get(route('admin.dashboard', [
+            'periode' => 'bulanan',
+            'bulan' => 5,
+            'tahun' => 2024,
+            'stores' => [$toko['kode_toko']],
+        ]));
+        $dashRes->assertStatus(200);
+        $dashRes->assertSee($expectedTokoUrl, false);
+        $dashRes->assertSee(route('admin.laporan.index', ['bulan' => '2024-05']), false);
     }
 }

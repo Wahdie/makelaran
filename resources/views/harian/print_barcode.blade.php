@@ -187,28 +187,6 @@
             font-weight: bold;
         }
 
-        /* Box Saldo Akhir */
-        .box-saldo {
-            border: 1.5px solid #000;
-            padding: 6px 8px;
-            margin: 6px 0;
-            text-align: center;
-            background: #fafafa;
-        }
-
-        .box-saldo .label {
-            font-size: 9px;
-            font-weight: bold;
-            letter-spacing: 0.5px;
-            margin-bottom: 2px;
-        }
-
-        .box-saldo .nominal {
-            font-size: 15px;
-            font-weight: bold;
-            letter-spacing: 0.5px;
-        }
-
         /* Section Otorisasi */
         .section-header {
             font-weight: bold;
@@ -271,9 +249,6 @@
             &larr; Kembali
         </a>
         <div style="display: flex; gap: 4px;">
-            <a href="{{ $verificationUrl }}" target="_blank" class="btn btn-verify" title="Uji keaslian di portal online">
-                Buka Link Scan HP
-            </a>
             <button onclick="window.print()" class="btn btn-primary">
                 Cetak Sekarang
             </button>
@@ -283,18 +258,18 @@
     <!-- HEADER STRUK -->
     <div class="header-title">WARNA ABADI</div>
     <div class="header-sub">BUKTI PENGESAHAN DOKUMEN RESMI</div>
-    <div class="header-sub font-bold">{{ $namaToko }} ({{ $kodeTokoStr }})</div>
+    <div class="header-sub font-bold">{{ $namaToko }} - {{ $kodeToko }}{{ !empty($kodeTokoStr) && $kodeTokoStr !== $kodeToko ? ' ('.$kodeTokoStr.')' : '' }}</div>
 
     <div class="double-line"></div>
 
-    <!-- BARCODE SCAN HP (QR CODE DARI VENDOR RESMI) -->
+    <!-- QR CODE PERSETUJUAN HO (PAYLOAD RINGKAS NON-URL) -->
     <div class="qr-main-box">
-        <div class="qr-caption">BARCODE SCAN HP (VERIFIKASI)</div>
+        <div class="qr-caption">QR PERSETUJUAN LAPORAN (HO)</div>
         <div class="qr-container-wrap">
             <div id="qrcode"></div>
         </div>
         <div style="font-size: 8.5px; color: #444; margin-top: 3px;">
-            Arahkan kamera HP ke barcode kotak di atas untuk membuka link verifikasi
+            Pindai melalui tab Scanner pada Dashboard Admin (Akunting HO)
         </div>
     </div>
 
@@ -311,15 +286,9 @@
             <span class="val">{{ $kodeToko }}</span>
         </div>
         <div class="meta-row">
-            <span class="label">Status Tutup Buku</span>
+            <span class="label">Status Tutup Laporan</span>
             <span class="val uppercase font-bold">{{ $laporan->status }}</span>
         </div>
-    </div>
-
-    <!-- SALDO AKHIR LAPORAN (ANGKA VALIDASI) -->
-    <div class="box-saldo">
-        <div class="label">SALDO AKHIR TERCATAT RESMI</div>
-        <div class="nominal">Rp {{ number_format($saldoAkhir, 0, ',', '.') }}</div>
     </div>
 
     <div class="dashed-line"></div>
@@ -331,7 +300,6 @@
         <div class="audit-item">
             <div class="audit-role">Petugas Kasir:</div>
             <div><strong>{{ $laporan->kasir_verified_name ?: ($laporan->kasir_verified_at ? 'Terverifikasi' : 'Belum verifikasi') }}</strong></div>
-            <div>NIP: {{ \App\Services\DocumentSecurityService::maskNip($laporan->kasir_verified_nip) }}</div>
             <div>Waktu: {{ $laporan->kasir_verified_at ? $laporan->kasir_verified_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}</div>
         </div>
 
@@ -339,11 +307,7 @@
         <div class="audit-item">
             <div class="audit-role">Penutup Buku / Kepala Toko:</div>
             <div><strong>{{ $laporan->closed_by_name ?: ($laporan->isClosed() ? 'Sudah Ditutup' : 'Belum ditutup') }}</strong></div>
-            <div>NIP: {{ \App\Services\DocumentSecurityService::maskNip($laporan->closed_by_nip) }}</div>
             <div>Waktu: {{ $laporan->closed_at ? $laporan->closed_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}</div>
-            @if($laporan->closing_notes)
-                <div style="font-style: italic; color: #333; margin-top: 2px;">Catatan: "{{ $laporan->closing_notes }}"</div>
-            @endif
         </div>
     </div>
 
@@ -366,7 +330,7 @@
             if (qrElem && typeof QRCode !== 'undefined') {
                 qrElem.innerHTML = '';
                 new QRCode(qrElem, {
-                    text: @json($verificationUrl),
+                    text: @json($qrPayload),
                     width: 150,
                     height: 150,
                     colorDark: "#000000",

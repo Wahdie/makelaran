@@ -2,10 +2,18 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class AdminUser extends Authenticatable
 {
+    public const STATUS_ACTIVE = 2;
+
+    public const STATUS_RESIGN = 3;
+
+    public const HAPUS_ACTIVE = 1;
+
     /**
      * Database pusat Warna Abadi — STRICTLY READ-ONLY dari aplikasi ini.
      */
@@ -41,13 +49,42 @@ class AdminUser extends Authenticatable
     }
 
     /**
+     * Terapkan filter standar "user aktif" db_wamb.user pada Query Builder maupun Eloquent Builder:
+     * status = 2 (Aktif), (hapus IS NULL OR hapus = 1), deleted_at IS NULL.
+     *
+     * @template TBuilder of EloquentBuilder|QueryBuilder
+     *
+     * @param  TBuilder  $query
+     * @return TBuilder
+     */
+    public static function applyActiveConstraint(EloquentBuilder|QueryBuilder $query, string $prefix = ''): EloquentBuilder|QueryBuilder
+    {
+        $col = $prefix !== '' ? rtrim($prefix, '.').'.' : '';
+
+        return $query
+            ->where($col.'status', self::STATUS_ACTIVE)
+            ->where(function ($q) use ($col) {
+                $q->whereNull($col.'hapus')->orWhere($col.'hapus', self::HAPUS_ACTIVE);
+            })
+            ->whereNull($col.'deleted_at');
+    }
+
+    /**
+     * Scope Eloquent standar untuk user aktif db_wamb.user.
+     */
+    public function scopeActive(EloquentBuilder $query): EloquentBuilder
+    {
+        return self::applyActiveConstraint($query);
+    }
+
+    /**
      * Cek apakah akun karyawan berstatus aktif di db_wamb.user.
-     * Hasil inspeksi nyata: status=2 (Aktif), status=3 (Resign), hapus=1 (tidak dihapus), deleted_at IS NULL.
+     * Hasil inspeksi nyata: status=2 (Aktif), status=3 (Resign), hapus=1/NULL (aktif), hapus=0 (terhapus), deleted_at IS NULL.
      */
     public function isActive(): bool
     {
-        return (int) $this->status === 2
-            && ($this->hapus === null || (int) $this->hapus === 1)
+        return (int) $this->status === self::STATUS_ACTIVE
+            && ($this->hapus === null || (int) $this->hapus === self::HAPUS_ACTIVE)
             && $this->deleted_at === null;
     }
 

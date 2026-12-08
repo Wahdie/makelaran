@@ -5,16 +5,26 @@
 
     {{-- Banner Status & Header Laporan --}}
     <div class="space-y-4">
-        @if($laporan->exists && $laporan->isClosed())
+        @if($laporan->exists && $laporan->isHqApproved())
+            <div class="flex flex-col justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/25 sm:flex-row sm:items-center">
+                <div class="flex items-start gap-2.5 sm:items-center">
+                    <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F6E56] sm:mt-0 dark:bg-emerald-400"></span>
+                    <span class="text-emerald-950 dark:text-emerald-200">
+                        <span class="font-semibold">Laporan Selesai</span> &middot;
+                        Laporan tanggal <span class="font-medium">{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</span> telah disetujui Pusat oleh <span class="font-medium">{{ $laporan->hq_approved_name ?? '-' }}</span> pada {{ $laporan->hq_approved_at ? $laporan->hq_approved_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}. Laporan terkunci permanen dan tidak dapat dibuka kembali.
+                    </span>
+                </div>
+            </div>
+        @elseif($laporan->exists && $laporan->isClosed())
             <div class="flex flex-col justify-between gap-3 rounded-xl border border-red-200/80 bg-red-50/70 px-4 py-3 text-xs dark:border-red-900/50 dark:bg-red-950/25 sm:flex-row sm:items-center">
                 <div class="flex items-start gap-2.5 sm:items-center">
                     <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-red-600 sm:mt-0 dark:bg-red-400"></span>
                     <span class="text-red-900 dark:text-red-200">
-                        <span class="font-semibold">Tutup buku</span> &middot;
+                        <span class="font-semibold">Tutup Laporan</span> &middot;
                         Laporan tanggal <span class="font-medium">{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</span> telah ditutup oleh <span class="font-medium">{{ $laporan->closed_by_name ?? $laporan->closed_by_nip }}</span> pada {{ $laporan->closed_at ? $laporan->closed_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}. Transaksi baru dan perubahan saldo dikunci.
                     </span>
                 </div>
-                @if($laporan->tanggal->isToday())
+                @if($laporan->tanggal->isToday() && !$laporan->isHqApproved())
                     <button type="button" onclick="confirmBukaBuku()"
                             class="shrink-0 self-start text-xs font-medium text-red-700 underline transition-colors hover:text-red-900 cursor-pointer sm:self-auto dark:text-red-300">
                         Buka kembali buku
@@ -39,22 +49,54 @@
             </div>
         @endif
 
-        @if(!$laporan->isClosed() && !empty($unclosedPreviousDate))
+        {{-- Guard A12: Banner Blokir Hari Ini karena Tanggal Sebelumnya Belum Tutup Buku --}}
+        @if($isToday && $laporan->exists && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+            <div id="bannerBlokirTransaksi" class="flex flex-col justify-between gap-3 rounded-xl border border-amber-300/90 bg-amber-50 px-4 py-3.5 text-xs dark:border-amber-800/70 dark:bg-amber-950/35 sm:flex-row sm:items-center">
+                <div class="flex items-start gap-2.5 sm:items-center">
+                    <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-500 sm:mt-0"></span>
+                    <span class="text-amber-950 dark:text-amber-200">
+                        <span class="font-semibold">Transaksi hari ini diblokir</span> &middot;
+                        Laporan harian tanggal <span class="font-semibold">{{ $blockingUnclosedDate['formatted_dash'] }}</span> belum ditutup laporan. Silakan buka tanggal tersebut dan selesaikan tutup laporan terlebih dahulu sebelum menginput transaksi baru hari ini.
+                    </span>
+                </div>
+                <a href="{{ route('harian.index', ['tanggal' => $blockingUnclosedDate['raw']]) }}"
+                   class="inline-flex h-8 shrink-0 items-center self-start rounded-lg bg-amber-600 px-3 text-xs font-medium text-white transition-colors hover:bg-amber-700 sm:self-auto whitespace-nowrap">
+                    Buka Tanggal {{ $blockingUnclosedDate['formatted_dash'] }}
+                </a>
+            </div>
+        @elseif(!$isToday && $laporan->exists && !$laporan->isClosed())
+            {{-- Guard A12: Banner Info Tanggal Lampau (Hanya Penutupan Buku Diizinkan) --}}
+            <div class="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50 px-4 py-3 text-xs dark:border-white/10 dark:bg-white/4 sm:flex-row sm:items-center">
+                <div class="flex items-start gap-2.5 sm:items-center">
+                    <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-500 sm:mt-0"></span>
+                    <span class="text-zinc-700 dark:text-zinc-300">
+                        <span class="font-semibold">Mode Penutupan Tanggal Lampau</span> &middot;
+                        Input dan perubahan transaksi hanya diizinkan pada tanggal hari ini. Pada tanggal ini, silakan selesaikan verifikasi kasir dan tutup laporan.
+                    </span>
+                </div>
+                <a href="{{ route('harian.index') }}"
+                   class="shrink-0 self-start text-xs font-medium text-[#0F6E56] hover:underline sm:self-auto dark:text-emerald-400">
+                    Kembali ke hari ini &rarr;
+                </a>
+            </div>
+        @endif
+
+        @if(!$laporan->isClosed() && !empty($unclosedPreviousDate) && (!$isToday || empty($blockingUnclosedDate)))
             <div class="flex flex-col justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/25 sm:flex-row sm:items-center">
                 <div class="flex items-start gap-2.5 sm:items-center">
                     <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 sm:mt-0"></span>
                     <span class="text-amber-900 dark:text-amber-200">
                         <span class="font-semibold">Perhatian</span> &middot;
                         @if($unclosedPreviousCount === 1)
-                            Laporan harian tanggal <span class="font-medium">{{ $unclosedPreviousDate }}</span> belum ditutup buku. Tutup buku hari ini baru dapat dilakukan setelah hari sebelumnya ditutup secara berurutan.
+                            Laporan harian tanggal <span class="font-medium">{{ $unclosedPreviousDate }}</span> belum ditutup laporan. Tutup laporan baru dapat dilakukan setelah hari sebelumnya ditutup secara berurutan.
                         @else
-                            Terdapat <span class="font-medium">{{ $unclosedPreviousCount }}</span> laporan harian sebelumnya yang belum ditutup buku (dimulai dari tanggal <span class="font-medium">{{ $unclosedPreviousDate }}</span>). Tutup buku harus dilakukan berurutan.
+                            Terdapat <span class="font-medium">{{ $unclosedPreviousCount }}</span> laporan harian sebelumnya yang belum ditutup laporan (dimulai dari tanggal <span class="font-medium">{{ $unclosedPreviousDate }}</span>). Tutup laporan harus dilakukan berurutan.
                         @endif
                     </span>
                 </div>
                 <a href="{{ route('harian.index', ['tanggal' => $unclosedPreviousRawDate]) }}"
                    class="shrink-0 self-start text-xs font-medium text-amber-800 underline transition-colors hover:text-amber-950 sm:self-auto dark:text-amber-300">
-                    Buka laporan {{ $unclosedPreviousDate }} &rarr;
+                    Buka Tanggal {{ \Carbon\Carbon::parse($unclosedPreviousRawDate)->format('d-m-Y') }} &rarr;
                 </a>
             </div>
         @endif
@@ -69,15 +111,25 @@
                             <span class="h-1.5 w-1.5 rounded-full bg-zinc-400"></span>
                             Arsip kosong
                         </span>
+                    @elseif($laporan->isHqApproved())
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
+                            Laporan Selesai
+                        </span>
+                    @elseif($laporan->isClosed() && $laporan->hasSetorLaba() && !$laporan->isSetorLabaApproved())
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-sky-600 dark:bg-sky-400"></span>
+                            Menunggu Area Manager
+                        </span>
                     @elseif($laporan->isClosed())
                         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
                             <span class="h-1.5 w-1.5 rounded-full bg-red-600 dark:bg-red-400"></span>
-                            Tutup buku
+                            Tutup Laporan
                         </span>
                     @else
                         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
-                            Aktif
+                            Open
                         </span>
                     @endif
                 </div>
@@ -121,10 +173,18 @@
                     Rp {{ number_format($laporan->pinjam_modal_kasir, 0, ',', '.') }}
                 </div>
             </div>
-            @if(!$laporan->isClosed())
+            @if($canTransact)
                 <button type="button" onclick="openEditModal('pinjam_modal_kasir', 'Pinjam Modal Kasir', {{ $laporan->pinjam_modal_kasir }})"
                         class="no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:text-zinc-400 dark:hover:border-emerald-500 dark:hover:text-emerald-400"
                         title="Edit nilai">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                </button>
+            @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+                <button type="button" disabled
+                        class="no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-300 opacity-60 cursor-not-allowed dark:border-white/10 dark:text-zinc-600"
+                        title="Diblokir: selesaikan tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
@@ -140,10 +200,18 @@
                     Rp {{ number_format($laporan->tambahan_modal, 0, ',', '.') }}
                 </div>
             </div>
-            @if(!$laporan->isClosed())
+            @if($canTransact)
                 <button type="button" onclick="openEditModal('tambahan_modal', 'Tambahan Modal', {{ $laporan->tambahan_modal }})"
                         class="no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:text-zinc-400 dark:hover:border-emerald-500 dark:hover:text-emerald-400"
                         title="Edit nilai">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                </button>
+            @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+                <button type="button" disabled
+                        class="no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-300 opacity-60 cursor-not-allowed dark:border-white/10 dark:text-zinc-600"
+                        title="Diblokir: selesaikan tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
@@ -164,9 +232,15 @@
                         {{ $laporan->pembelian->count() }} entri
                     </span>
                 </div>
-                @if(!$laporan->isClosed())
+                @if($canTransact)
                     <button type="button" onclick="openModalPembelian()"
                             class="no-print inline-flex h-8 shrink-0 items-center rounded-lg bg-[#0F6E56] px-3 text-xs font-medium text-white transition-colors hover:bg-[#085041] cursor-pointer whitespace-nowrap">
+                        + Tambah pembelian
+                    </button>
+                @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+                    <button type="button" disabled
+                            class="no-print inline-flex h-8 shrink-0 items-center rounded-lg bg-zinc-200 px-3 text-xs font-medium text-zinc-500 cursor-not-allowed whitespace-nowrap dark:bg-white/10 dark:text-zinc-500"
+                            title="Diblokir: tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
                         + Tambah pembelian
                     </button>
                 @endif
@@ -210,7 +284,7 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-2.5 text-center no-print">
-                                    @if(!$laporan->isClosed())
+                                    @if($canTransact)
                                         <form id="form_delete_pembelian_{{ $item->id }}" action="{{ route('pembelian.destroy', $item->id) }}" method="POST">
                                             @csrf
                                             @method('DELETE')
@@ -222,6 +296,14 @@
                                                 </svg>
                                             </button>
                                         </form>
+                                    @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+                                        <button type="button" disabled
+                                                class="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 opacity-60 cursor-not-allowed dark:text-zinc-600"
+                                                title="Diblokir: tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
                                     @else
                                         <span class="text-zinc-300 dark:text-zinc-600">&mdash;</span>
                                     @endif
@@ -259,9 +341,15 @@
                         {{ $laporan->notaPenjualan->count() }} nota
                     </span>
                 </div>
-                @if(!$laporan->isClosed())
+                @if($canTransact)
                     <button type="button" onclick="openModalNotaBaru()"
                             class="no-print inline-flex h-8 shrink-0 items-center rounded-lg bg-[#0F6E56] px-3 text-xs font-medium text-white transition-colors hover:bg-[#085041] cursor-pointer whitespace-nowrap">
+                        + Tambah penjualan
+                    </button>
+                @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+                    <button type="button" disabled
+                            class="no-print inline-flex h-8 shrink-0 items-center rounded-lg bg-zinc-200 px-3 text-xs font-medium text-zinc-500 cursor-not-allowed whitespace-nowrap dark:bg-white/10 dark:text-zinc-500"
+                            title="Diblokir: tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
                         + Tambah penjualan
                     </button>
                 @endif
@@ -282,7 +370,7 @@
                             <th class="px-3 py-2.5 font-medium">Kode nota</th>
                             <th class="px-3 py-2.5 text-center font-medium">Item</th>
                             <th class="px-3 py-2.5 text-right font-medium">Total</th>
-                            <th class="w-24 px-3 py-2.5 text-center font-medium">Status</th>
+                            <th class="w-24 px-3 py-2.5 text-center font-medium no-print">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-zinc-200 tabular-nums dark:divide-[#1e2433]">
@@ -310,18 +398,18 @@
                                 <td class="whitespace-nowrap px-3 py-2.5 text-right font-medium text-zinc-900 dark:text-zinc-100">
                                     Rp {{ number_format($nota->total, 0, ',', '.') }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center">
-                                    @if($nota->status === 'approved')
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
-                                            Approved
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                                            Pending
-                                        </span>
-                                    @endif
+                                <td class="whitespace-nowrap px-3 py-2.5 text-center no-print" onclick="event.stopPropagation()">
+                                    <form action="{{ route('nota.print', $nota->id) }}" method="POST" target="_blank" class="inline">
+                                        @csrf
+                                        <button type="submit"
+                                                title="Cetak Nota {{ $nota->kode_nota }}"
+                                                class="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:border-[#0F6E56] hover:bg-[#0F6E56]/5 hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:text-emerald-400">
+                                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                            </svg>
+                                            Cetak
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                             {{-- Dropdown Rincian Item Nota --}}
@@ -353,8 +441,8 @@
                                                     @forelse($nota->items as $i => $item)
                                                         <tr>
                                                             <td class="px-2 py-1.5 text-center font-mono text-zinc-400">{{ $i + 1 }}</td>
-                                                            <td class="px-2 py-1.5 font-medium text-zinc-800 dark:text-zinc-200">{{ $item->nama_barang }}</td>
-                                                            <td class="px-2 py-1.5 text-center text-zinc-600 dark:text-zinc-400">{{ number_format($item->qty, 0, ',', '.') }} {{ $item->satuan }}</td>
+                                                            <td class="px-2 py-1.5 font-medium text-zinc-800 dark:text-zinc-200">{{ $item->display_nama }}</td>
+                                                            <td class="px-2 py-1.5 text-center text-zinc-600 dark:text-zinc-400">{{ rtrim(rtrim(number_format((float) $item->qty, 2, ',', '.'), '0'), ',') }}</td>
                                                             <td class="whitespace-nowrap px-2 py-1.5 text-right text-zinc-600 dark:text-zinc-400">Rp {{ number_format($item->harga_satuan, 0, ',', '.') }}</td>
                                                             <td class="whitespace-nowrap px-2 py-1.5 text-right font-medium text-zinc-900 dark:text-zinc-100">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
                                                         </tr>
@@ -381,14 +469,14 @@
                     </tbody>
                     <tfoot class="border-t border-zinc-200 bg-zinc-50 font-medium dark:border-white/10 dark:bg-white/4">
                         <tr>
-                            <td class="checklist-col {{ $laporan->isKasirVerified() ? '' : 'hidden' }}"></td>
+                            <td class="checklist-col {{ ($laporan->isKasirVerified() && !$laporan->isClosed()) ? '' : 'hidden' }}"></td>
                             <td colspan="3" class="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
                                 Total penjualan
                             </td>
                             <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">
                                 Rp {{ number_format($totalPenjualan, 0, ',', '.') }}
                             </td>
-                            <td></td>
+                            <td class="no-print"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -427,44 +515,115 @@
                 </span>
             </div>
 
-            <div class="flex items-center justify-between bg-zinc-50/60 px-5 py-3 dark:bg-white/2">
-                <div class="flex items-center gap-2">
-                    <span class="font-medium text-zinc-800 dark:text-zinc-200">Setor laba makelar</span>
-                    @if(!$isEndOfMonth)
-                        <span class="text-xs text-zinc-500 dark:text-zinc-400">&middot; khusus akhir bulan</span>
+            @php
+                $setorStatus = $laporan->exists ? $laporan->setorLabaApprovalStatus() : 'none';
+            @endphp
+            <div class="flex flex-col gap-2 bg-zinc-50/60 px-5 py-3 dark:bg-white/2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-medium text-zinc-800 dark:text-zinc-200">Setor laba makelar</span>
+                        @if($setorStatus === 'approved')
+                            <span class="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                Disetujui Area Manager
+                            </span>
+                        @elseif($setorStatus === 'rejected')
+                            <span class="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                Ditolak
+                            </span>
+                        @elseif($setorStatus === 'pending')
+                            <span class="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                Menunggu Area Manager
+                            </span>
+                        @endif
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="font-medium {{ $laporan->setor_laba_mkl != 0 ? ($laporan->setor_laba_mkl < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-900 dark:text-zinc-100') : 'text-zinc-400' }}">
+                            Rp {{ number_format($laporan->setor_laba_mkl, 0, ',', '.') }}
+                        </span>
+                        @if($canEditSetorLaba)
+                            <button type="button" onclick="openEditModal('setor_laba_mkl', 'Setor Laba Makelar', {{ $laporan->setor_laba_mkl }})"
+                                    class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-[#0F6E56] cursor-pointer dark:hover:bg-white/6 dark:hover:text-emerald-400"
+                                    title="{{ $setorStatus === 'rejected' ? 'Koreksi Setor Laba' : 'Edit nilai' }}">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                </svg>
+                            </button>
+                        @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate) && $setorStatus !== 'approved')
+                            <button type="button" disabled
+                                    class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 opacity-60 cursor-not-allowed dark:text-zinc-600"
+                                    title="Diblokir: tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                </svg>
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
+                @if($setorStatus === 'rejected' && $setoranLabaApproval)
+                    <div class="flex flex-col justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 sm:flex-row sm:items-center dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-200">
+                        <div>
+                            <span class="font-semibold">Alasan penolakan Area Manager ({{ $setoranLabaApproval->decided_name }}):</span>
+                            <span>{{ $setoranLabaApproval->alasan_tolak }}</span>
+                        </div>
+                        @if($canAjukanUlangSetoran)
+                            <form action="{{ route('harian.ajukanUlangSetoran', $laporan->id) }}" method="POST" class="shrink-0 no-print">
+                                @csrf
+                                <button type="submit"
+                                        class="inline-flex h-7 items-center rounded-md bg-rose-600 px-3 text-xs font-medium text-white transition-colors hover:bg-rose-700 cursor-pointer">
+                                    Ajukan Ulang
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                @elseif($setorStatus === 'approved' && $setoranLabaApproval)
+                    <div class="text-[11px] text-emerald-700 dark:text-emerald-400">
+                        Disetujui oleh {{ $setoranLabaApproval->decided_name }} pada {{ $setoranLabaApproval->decided_at ? $setoranLabaApproval->decided_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }} (terkunci permanen).
+                    </div>
+                @endif
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <span>
+                        Laba bulan ini belum disetor:
+                        <strong class="font-semibold tabular-nums {{ $labaBelumDisetorBulan < 0 ? 'text-rose-600 dark:text-rose-400' : ($labaBelumDisetorBulan > 0 ? 'text-[#0F6E56] dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-300') }}">
+                            {{ $labaBelumDisetorBulan < 0 ? '-Rp ' : 'Rp ' }}{{ number_format(abs($labaBelumDisetorBulan), 0, ',', '.') }}
+                        </strong>
+                    </span>
+                    @if($totalSetorLabaBulan != 0)
+                        <span class="tabular-nums">
+                            Sudah disetor bulan ini: {{ $totalSetorLabaBulan < 0 ? '-Rp ' : 'Rp ' }}{{ number_format(abs($totalSetorLabaBulan), 0, ',', '.') }}
+                        </span>
                     @endif
                 </div>
+
+                @if(!empty($existingMonthlySetorLaba))
+                    <div class="text-[11px] text-amber-700 dark:text-amber-400">
+                        Setor laba bulan ini sudah diinput pada tanggal
+                        <a href="{{ route('harian.index', ['tanggal' => $existingMonthlySetorLaba['tanggal_raw']]) }}" class="font-semibold underline hover:text-amber-900 dark:hover:text-amber-200">{{ $existingMonthlySetorLaba['tanggal_formatted'] }}</a>
+                        (Rp {{ number_format($existingMonthlySetorLaba['nominal'], 0, ',', '.') }}). Batas setor laba positif 1x per bulan; pada tanggal ini hanya koreksi negatif yang diizinkan.
+                    </div>
+                @endif
+            </div>
+
+            <div class="flex items-center justify-between bg-zinc-50/60 px-5 py-3 dark:bg-white/2">
+                <span class="font-medium text-zinc-800 dark:text-zinc-200">Setor modal makelar</span>
                 <div class="flex items-center gap-2">
-                    <span class="font-medium {{ $laporan->setor_laba_mkl > 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400' }}">
-                        Rp {{ number_format($laporan->setor_laba_mkl, 0, ',', '.') }}
+                    <span class="font-medium {{ $laporan->setor_modal_mkl > 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400' }}">
+                        Rp {{ number_format($laporan->setor_modal_mkl, 0, ',', '.') }}
                     </span>
-                    @if($isEndOfMonth && !$laporan->isClosed())
-                        <button type="button" onclick="openEditModal('setor_laba_mkl', 'Setor Laba Makelar', {{ $laporan->setor_laba_mkl }})"
+                    @if($canTransact)
+                        <button type="button" onclick="openEditModal('setor_modal_mkl', 'Setor Modal Makelar', {{ $laporan->setor_modal_mkl }})"
                                 class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-[#0F6E56] cursor-pointer dark:hover:bg-white/6 dark:hover:text-emerald-400"
                                 title="Edit nilai">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
                         </button>
-                    @endif
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between bg-zinc-50/60 px-5 py-3 dark:bg-white/2">
-                <div class="flex items-center gap-2">
-                    <span class="font-medium text-zinc-800 dark:text-zinc-200">Setor modal makelar</span>
-                    @if(!$isEndOfMonth)
-                        <span class="text-xs text-zinc-500 dark:text-zinc-400">&middot; khusus akhir bulan</span>
-                    @endif
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="font-medium {{ $laporan->setor_modal_mkl > 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400' }}">
-                        Rp {{ number_format($laporan->setor_modal_mkl, 0, ',', '.') }}
-                    </span>
-                    @if($isEndOfMonth && !$laporan->isClosed())
-                        <button type="button" onclick="openEditModal('setor_modal_mkl', 'Setor Modal Makelar', {{ $laporan->setor_modal_mkl }})"
-                                class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-[#0F6E56] cursor-pointer dark:hover:bg-white/6 dark:hover:text-emerald-400"
-                                title="Edit nilai">
+                    @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+                        <button type="button" disabled
+                                class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 opacity-60 cursor-not-allowed dark:text-zinc-600"
+                                title="Diblokir: tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
@@ -479,10 +638,18 @@
                     <span class="font-medium {{ $laporan->pembulatan != 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400' }}">
                         Rp {{ number_format($laporan->pembulatan, 0, ',', '.') }}
                     </span>
-                    @if(!$laporan->isClosed())
+                    @if($canTransact)
                         <button type="button" onclick="openEditModal('pembulatan', 'Pembulatan', {{ $laporan->pembulatan }})"
                                 class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-[#0F6E56] cursor-pointer dark:hover:bg-white/6 dark:hover:text-emerald-400"
-                                title="Edit nilai">
+                                title="Edit nilai (-99 s.d. 99)">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            </svg>
+                        </button>
+                    @elseif($isToday && !$laporan->isClosed() && !empty($blockingUnclosedDate))
+                        <button type="button" disabled
+                                class="no-print inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 opacity-60 cursor-not-allowed dark:text-zinc-600"
+                                title="Diblokir: tutup laporan tanggal {{ $blockingUnclosedDate['formatted_dash'] }} terlebih dahulu">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
@@ -518,22 +685,14 @@
             Export Excel
         </a>
 
-        <button type="button" onclick="window.open('/harian/print?tanggal={{ $tanggal }}', '_blank')"
-                class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5">
-            <svg class="h-4 w-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            Print laporan
-        </button>
-
         @if(!$laporan->isClosed())
             <button type="button" id="btnTutupBukuHarian" onclick="handleTutupBukuClick()"
                     class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-4 text-xs font-medium text-white transition-colors hover:bg-amber-700 cursor-pointer"
-                    title="Tutup buku harian">
+                    title="Tutup laporan harian">
                 <svg id="btnTutupBukuIcon" class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
-                <span id="btnTutupBukuText">Tutup buku harian</span>
+                <span id="btnTutupBukuText">Tutup laporan harian</span>
             </button>
         @endif
 
@@ -550,6 +709,11 @@
     </div>
 
 </div>
+
+    {{-- Hidden Form POST Cetak Nota setelah Pembayaran (CSRF + Tab Baru) --}}
+    <form id="formPrintNotaAfterPay" action="" method="POST" target="_blank" class="hidden no-print">
+        @csrf
+    </form>
 
     {{-- ================= MODALS TERPISAH ================= --}}
     @include('harian.modals.pembelian')
@@ -673,7 +837,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Hari Sebelumnya Belum Ditutup',
-                    html: `Tidak dapat menutup buku: ${unclosedPrevCount === 1 ? `Laporan harian tanggal <b>${unclosedPrevDate}</b> belum ditutup buku.` : `Terdapat <b>${unclosedPrevCount}</b> hari sebelumnya yang belum ditutup buku (dimulai dari tanggal <b>${unclosedPrevDate}</b>).`}<br><br>Harap selesaikan dan tutup buku hari-hari sebelumnya terlebih dahulu secara berurutan agar saldo berjalan valid.`,
+                    html: `Tidak dapat menutup laporan: ${unclosedPrevCount === 1 ? `Laporan harian tanggal <b>${unclosedPrevDate}</b> belum ditutup laporan.` : `Terdapat <b>${unclosedPrevCount}</b> hari sebelumnya yang belum ditutup laporan (dimulai dari tanggal <b>${unclosedPrevDate}</b>).`}<br><br>Harap selesaikan dan tutup laporan hari-hari sebelumnya terlebih dahulu secara berurutan agar saldo berjalan valid.`,
                     showCancelButton: true,
                     confirmButtonColor: '#0F6E56',
                     confirmButtonText: `Buka Laporan ${unclosedPrevDate}`,
@@ -684,7 +848,7 @@
                     }
                 });
             } else {
-                alert(`Tidak dapat menutup buku: Laporan tanggal ${unclosedPrevDate} belum ditutup buku.`);
+                alert(`Tidak dapat menutup laporan: Laporan tanggal ${unclosedPrevDate} belum ditutup laporan.`);
             }
             return;
         }
@@ -700,7 +864,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Pemeriksaan Belum Lengkap',
-                    text: `Masih ada ${sisa} nota penjualan yang belum diperiksa. Kepala Toko / Deputy wajib memeriksa dan mencentang semua nota di tabel penjualan sebelum menyetujui tutup buku.`,
+                    text: `Masih ada ${sisa} nota penjualan yang belum diperiksa. Kepala Toko wajib memeriksa dan mencentang semua nota di tabel penjualan sebelum menyetujui tutup laporan.`,
                     confirmButtonColor: '#0F6E56'
                 });
             } else {
@@ -721,20 +885,20 @@
         if (!btn || !txt) return;
 
         if (!isKasirVerified) {
-            txt.textContent = 'Tutup Buku Harian';
+            txt.textContent = 'Tutup Laporan Harian';
             btn.className = 'bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 text-sm rounded-md font-medium transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs';
             if (icon) {
                 icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />';
             }
         } else {
             if (totalNotasCount > 0 && checkedNotaIds.size < totalNotasCount) {
-                txt.textContent = `Tutup Buku (${checkedNotaIds.size}/${totalNotasCount} Diperiksa)`;
+                txt.textContent = `Tutup Laporan (${checkedNotaIds.size}/${totalNotasCount} Diperiksa)`;
                 btn.className = 'bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 text-sm rounded-md font-medium transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs';
                 if (icon) {
                     icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />';
                 }
             } else {
-                txt.textContent = 'Approval Kepala Toko (Siap Tutup Buku)';
+                txt.textContent = 'Approval Kepala Toko (Siap Tutup Laporan)';
                 btn.className = 'bg-[#0F6E56] hover:bg-[#085041] text-white px-4 py-2 text-sm rounded-md font-medium transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs ring-2 ring-emerald-400/50';
                 if (icon) {
                     icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />';
@@ -834,7 +998,7 @@
                     Swal.fire({
                         icon: 'info',
                         title: 'Kasir Terverifikasi',
-                        text: `Kasir (${kasirName}) berhasil diverifikasi. Kepala Toko / Deputy silakan memeriksa dan mencentang nota pada tabel penjualan, lalu klik tombol Tutup Buku kembali untuk konfirmasi closing.`,
+                        text: `Kasir (${kasirName}) berhasil diverifikasi. Silakan periksa dan centang nota pada tabel penjualan, lalu klik tombol Tutup Laporan kembali untuk konfirmasi penutupan.`,
                         confirmButtonColor: '#0F6E56'
                     });
                 }
@@ -908,10 +1072,8 @@
 
         const nip = document.getElementById('approval_officer_nip');
         const code = document.getElementById('approval_officer_code');
-        const notes = document.getElementById('approval_notes');
         if (nip) nip.value = '';
         if (code) code.value = '';
-        if (notes) notes.value = '';
 
         if (verifiedKasirData?.nama) {
             const ktKasirBadge = document.getElementById('ktModalKasirName');
@@ -926,10 +1088,8 @@
         closeModalWithAnim('modalApprovalKepalaToko', () => {
             const nip = document.getElementById('approval_officer_nip');
             const code = document.getElementById('approval_officer_code');
-            const notes = document.getElementById('approval_notes');
             if (nip) nip.value = '';
             if (code) code.value = '';
-            if (notes) notes.value = '';
         });
     }
 
@@ -940,7 +1100,6 @@
         const nip = (document.getElementById('approval_officer_nip')?.value || '').trim();
         const codeEl = document.getElementById('approval_officer_code');
         const password = codeEl?.value || '';
-        const notes = (document.getElementById('approval_notes')?.value || '').trim();
         const errorDiv = document.getElementById('approval_error_msg');
 
         if (codeEl) codeEl.value = '';
@@ -963,7 +1122,7 @@
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                Memproses Tutup Buku...
+                Memproses Tutup Laporan...
             `;
         }
 
@@ -974,7 +1133,7 @@
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
                 'Accept': 'application/json'
             },
-            body: JSON.stringify({ nip, password, notes })
+            body: JSON.stringify({ nip, password })
         })
         .then(res => res.json().then(data => ({ status: res.status, body: data })))
         .then(({ status, body }) => {
@@ -983,30 +1142,30 @@
                 if (window.Swal) {
                     Swal.fire({
                         icon: 'success',
-                        title: 'Tutup Buku Berhasil!',
+                        title: 'Tutup Laporan Berhasil!',
                         text: body.message,
                         confirmButtonColor: '#0F6E56'
-                    }).then(() => window.location.reload());
+                    }).then(() => reloadHarianPage());
                 } else {
                     alert(body.message);
-                    window.location.reload();
+                    reloadHarianPage();
                 }
             } else {
                 isSubmittingTutupBuku = false;
                 if (btn) {
                     btn.disabled = false;
                     btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                    btn.innerHTML = 'Konfirmasi Tutup Buku';
+                    btn.innerHTML = 'Konfirmasi Tutup Laporan';
                 }
                 if (errorDiv) {
-                    errorDiv.textContent = body.message || 'Gagal melakukan tutup buku.';
+                    errorDiv.textContent = body.message || 'Gagal melakukan tutup laporan.';
                     errorDiv.classList.remove('hidden');
                 }
                 if (window.Swal) {
                     Swal.fire({
                         icon: 'error',
-                        title: 'Tutup Buku Ditolak',
-                        text: body.message || 'Gagal melakukan tutup buku.',
+                        title: 'Tutup Laporan Ditolak',
+                        text: body.message || 'Gagal melakukan tutup laporan.',
                         confirmButtonColor: '#0F6E56'
                     });
                 }
@@ -1017,10 +1176,10 @@
             if (btn) {
                 btn.disabled = false;
                 btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                btn.innerHTML = 'Konfirmasi Tutup Buku';
+                btn.innerHTML = 'Konfirmasi Tutup Laporan';
             }
             if (errorDiv) {
-                errorDiv.textContent = 'Terjadi kesalahan sistem saat memproses tutup buku.';
+                errorDiv.textContent = 'Terjadi kesalahan sistem saat memproses tutup laporan.';
                 errorDiv.classList.remove('hidden');
             }
         });
@@ -1046,10 +1205,10 @@
                             title: 'Buku Dibuka Kembali',
                             text: body.message,
                             confirmButtonColor: '#0F6E56'
-                        }).then(() => window.location.reload());
+                        }).then(() => reloadHarianPage());
                     } else {
                         alert(body.message);
-                        window.location.reload();
+                        reloadHarianPage();
                     }
                 } else {
                     if (window.Swal) {
@@ -1342,18 +1501,24 @@
         }
 
         tempNotaItems = [];
+        selectedBarangMeta = { kode_barang: null, nama_barang: '' };
         renderTempNotaTable();
         if (window.jQuery) {
+            $('#nota_kasir').val('').trigger('change');
+            $('#nota_sales').val('').trigger('change');
             $('#select_nama_barang').val(null).trigger('change');
         }
         document.getElementById('input_qty').value = 1;
         document.getElementById('input_harga_satuan').value = '';
-        document.getElementById('input_diskon').value = '';
         calculateItemTotal();
 
         openModalWithAnim('modalNotaBaru', () => {
             initSelect2Petugas();
             initSelect2Barang();
+            if (window.jQuery) {
+                $('#nota_kasir').val('').trigger('change');
+                $('#nota_sales').val('').trigger('change');
+            }
         });
     }
     function closeModalNotaBaru() {
@@ -1375,7 +1540,18 @@
         }
     }
 
-    // Select2 Autocomplete & Search Barang (Mendukung navigasi tombol Up/Down & Enter)
+    // Select2 Autocomplete & Search Barang (A1: dukung kode_barang + nama_barang, tetap boleh ketik bebas)
+    let selectedBarangMeta = { kode_barang: null, nama_barang: '' };
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function initSelect2Barang() {
         if (typeof jQuery === 'undefined' || typeof jQuery.fn.select2 === 'undefined') return;
 
@@ -1385,9 +1561,20 @@
         $selectBarang.select2({
             dropdownParent: $('#modalNotaBaru'),
             width: '100%',
-            placeholder: 'Ketik nama barang untuk mencari...',
+            placeholder: 'Cari kode / nama barang atau ketik bebas...',
             allowClear: true,
-            tags: true, // Memungkinkan input nama barang baru/custom
+            tags: true, // Memungkinkan input nama barang baru/custom tanpa kode
+            createTag: function (params) {
+                const term = (params.term || '').trim();
+                if (term === '') return null;
+                return {
+                    id: term,
+                    text: term,
+                    kode_barang: null,
+                    nama_barang: term,
+                    isCustomTag: true
+                };
+            },
             ajax: {
                 url: '{{ route("produk.search") }}',
                 dataType: 'json',
@@ -1400,10 +1587,13 @@
                 processResults: function (data) {
                     return {
                         results: data.map(function(item) {
+                            const kode = (item.kode_barang || '').trim();
+                            const nama = (item.nama_barang || '').trim();
                             return {
-                                id: item.nama_barang,
-                                text: item.nama_barang,
-                                satuan: item.satuan || 'Unit'
+                                id: kode ? `${kode}|||${nama}` : nama,
+                                text: kode ? `${kode} - ${nama}` : nama,
+                                kode_barang: kode || null,
+                                nama_barang: nama
                             };
                         })
                     };
@@ -1415,11 +1605,11 @@
 
         // Ketika barang dipilih (via tombol Enter atau panah Up/Down)
         $selectBarang.on('select2:select', function (e) {
-            const data = e.params.data;
-            if (data && data.satuan && data.satuan.trim()) {
-                const satuanInput = document.getElementById('input_satuan');
-                if (satuanInput) satuanInput.value = data.satuan.trim();
-            }
+            const data = e.params.data || {};
+            selectedBarangMeta = {
+                kode_barang: data.kode_barang ? String(data.kode_barang).trim() : null,
+                nama_barang: (data.nama_barang || data.text || '').trim()
+            };
             // Pindahkan fokus langsung ke input QTY tanpa harus menyentuh mouse
             setTimeout(() => {
                 const qtyInput = document.getElementById('input_qty');
@@ -1429,6 +1619,10 @@
                 }
             }, 60);
         });
+
+        $selectBarang.on('select2:clear', function () {
+            selectedBarangMeta = { kode_barang: null, nama_barang: '' };
+        });
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -1436,7 +1630,7 @@
         initSelect2Barang();
     });
 
-    // Keyboard navigation (Enter) dari QTY -> Harga -> Diskon -> Tambah Item
+    // Keyboard navigation (Enter) dari QTY -> Harga -> Tambah Item
     document.addEventListener('keydown', function(e) {
         const modal = document.getElementById('modalNotaBaru');
         if (!modal || modal.classList.contains('hidden')) return;
@@ -1450,11 +1644,6 @@
                 hrg?.select();
             } else if (id === 'input_harga_satuan') {
                 e.preventDefault();
-                const dsk = document.getElementById('input_diskon');
-                dsk?.focus();
-                dsk?.select();
-            } else if (id === 'input_diskon') {
-                e.preventDefault();
                 addItemToNota();
             }
         }
@@ -1463,8 +1652,7 @@
     function calculateItemTotal() {
         const qty = parseFloat(document.getElementById('input_qty').value) || 0;
         const harga = parseRibuan(document.getElementById('input_harga_satuan').value);
-        const diskon = parseRibuan(document.getElementById('input_diskon').value);
-        const total = Math.max(0, (qty * harga) - diskon);
+        const total = Math.max(0, qty * harga);
         const el = document.getElementById('input_total_display');
         if (el) {
             const formatted = new Intl.NumberFormat('id-ID').format(total);
@@ -1479,23 +1667,34 @@
         isAddingItemToNota = true;
         setTimeout(() => { isAddingItemToNota = false; }, 300);
 
-        let nama = '';
-        if (window.jQuery) {
-            nama = $('#select_nama_barang').val() || '';
-            if (!nama) {
-                nama = $('.select2-container--open .select2-search__field').val() || '';
+        let kodeBarang = selectedBarangMeta.kode_barang || null;
+        let nama = (selectedBarangMeta.nama_barang || '').trim();
+
+        if (!nama) {
+            let rawVal = '';
+            if (window.jQuery) {
+                rawVal = $('#select_nama_barang').val() || '';
+                if (!rawVal) {
+                    rawVal = $('.select2-container--open .select2-search__field').val() || '';
+                }
+            }
+            if (!rawVal) {
+                const sel = document.getElementById('select_nama_barang');
+                rawVal = sel ? sel.value : '';
+            }
+            rawVal = String(rawVal || '').trim();
+            if (rawVal.includes('|||')) {
+                const parts = rawVal.split('|||');
+                kodeBarang = parts[0]?.trim() || null;
+                nama = parts.slice(1).join('|||').trim();
+            } else {
+                kodeBarang = null;
+                nama = rawVal;
             }
         }
-        if (!nama) {
-            const sel = document.getElementById('select_nama_barang');
-            nama = sel ? sel.value : '';
-        }
-        nama = (nama || '').trim();
 
-        const satuan = document.getElementById('input_satuan').value.trim() || 'Unit';
         const qty = parseFloat(document.getElementById('input_qty').value) || 0;
         const harga = parseRibuan(document.getElementById('input_harga_satuan').value);
-        const diskon = parseRibuan(document.getElementById('input_diskon').value);
 
         if (!nama) {
             if (window.Swal) {
@@ -1537,23 +1736,24 @@
             return;
         }
 
-        const total = Math.max(0, (qty * harga) - diskon);
+        const total = Math.max(0, qty * harga);
+        const displayNama = kodeBarang ? `${kodeBarang} - ${nama}` : nama;
 
         tempNotaItems.push({
+            kode_barang: kodeBarang,
             nama_barang: nama,
-            satuan: satuan,
+            display_nama: displayNama,
             qty: qty,
             harga_satuan: harga,
-            diskon: diskon,
             total: total
         });
 
+        selectedBarangMeta = { kode_barang: null, nama_barang: '' };
         if (window.jQuery) {
             $('#select_nama_barang').val(null).trigger('change');
         }
         document.getElementById('input_qty').value = 1;
         document.getElementById('input_harga_satuan').value = '';
-        document.getElementById('input_diskon').value = '';
         calculateItemTotal();
 
         renderTempNotaTable();
@@ -1561,7 +1761,7 @@
         if (window.Toast) {
             Toast.fire({
                 icon: 'success',
-                title: `${nama} ditambahkan ke daftar nota.`
+                title: `${displayNama} ditambahkan ke daftar nota.`
             });
         }
 
@@ -1593,7 +1793,7 @@
         if (count === 0) {
             tbody.innerHTML = `
                 <tr id="empty_nota_row">
-                    <td colspan="8" class="py-12 text-center text-slate-400 italic">
+                    <td colspan="7" class="py-12 text-center text-slate-400 italic">
                         No data available in table
                     </td>
                 </tr>`;
@@ -1606,12 +1806,12 @@
             grandTotal += item.total;
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50/80 transition';
+            const labelBarang = item.display_nama || (item.kode_barang ? `${item.kode_barang} - ${item.nama_barang}` : item.nama_barang);
             tr.innerHTML = `
                 <td class="py-2.5 px-3 text-center text-slate-500 font-medium">${index + 1}</td>
-                <td class="py-2.5 px-3 font-semibold text-slate-800">${item.nama_barang}</td>
-                <td class="py-2.5 px-3 text-center font-medium">${item.qty} ${item.satuan}</td>
+                <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(labelBarang)}</td>
+                <td class="py-2.5 px-3 text-center font-medium">${item.qty}</td>
                 <td class="py-2.5 px-3 text-right text-slate-600">${new Intl.NumberFormat('id-ID').format(item.harga_satuan)}</td>
-                <td class="py-2.5 px-3 text-right text-slate-500">${new Intl.NumberFormat('id-ID').format(item.diskon || 0)}</td>
                 <td class="py-2.5 px-3 text-right font-black text-slate-900">${new Intl.NumberFormat('id-ID').format(item.total)}</td>
                 <td class="py-2.5 px-3">
                     <input type="text" placeholder="Nama mixing (opsional)" class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-[#0F6E56]">
@@ -1651,6 +1851,21 @@
             return;
         }
 
+        const kasir = (window.jQuery ? $('#nota_kasir').val() : document.getElementById('nota_kasir')?.value)?.trim();
+        if (!kasir) {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Kasir Wajib Dipilih',
+                    text: 'Silakan pilih Kasir terlebih dahulu sebelum melakukan pembayaran.',
+                    confirmButtonColor: '#0F6E56'
+                });
+            } else {
+                alert('Kasir wajib dipilih.');
+            }
+            return;
+        }
+
         const sales = (window.jQuery ? $('#nota_sales').val() : document.getElementById('nota_sales')?.value)?.trim();
         if (!sales) {
             if (window.Swal) {
@@ -1667,7 +1882,6 @@
         }
 
         const total = getTempNotaGrandTotal();
-        const kasir = (window.jQuery ? $('#nota_kasir').val() : document.getElementById('nota_kasir')?.value)?.trim() || 'Kasir';
 
         isSubmittingNota = false;
         const btnSelesaikan = document.getElementById('btnSelesaikanPembayaran');
@@ -1691,9 +1905,9 @@
         document.getElementById('pay_kasir_summary').textContent = kasir;
         document.getElementById('pay_sales_summary').textContent = sales || '-';
 
-        // Default uang dibayarkan pas dengan total (kosongkan jika 0 agar placeholder tampil rapi)
+        // Nominal pembayaran otomatis terisi sesuai total tagihan
         const bayarInput = document.getElementById('input_bayar_nominal');
-        bayarInput.value = total > 0 ? formatRibuan(total) : '';
+        bayarInput.value = total > 0 ? formatRibuan(total) : '0';
         calculateKembalian();
 
         openModalWithAnim('modalPembayaranKasir', () => {
@@ -1704,18 +1918,6 @@
 
     function closePaymentModal() {
         closeModalWithAnim('modalPembayaranKasir');
-    }
-
-    function setQuickCash(val) {
-        const total = getTempNotaGrandTotal();
-        const input = document.getElementById('input_bayar_nominal');
-        if (val === 'pas') {
-            input.value = total > 0 ? formatRibuan(total) : '';
-        } else {
-            const current = parseRibuan(input.value);
-            input.value = formatRibuan(current + parseFloat(val));
-        }
-        calculateKembalian();
     }
 
     function calculateKembalian() {
@@ -1730,37 +1932,33 @@
 
         if (bayar <= 0) {
             kembalianDisplay.textContent = '0';
-            kembalianDisplay.className = 'text-2xl font-black text-slate-800 dark:text-slate-200 mt-0.5 tabular-nums';
-            labelKembalian.textContent = 'KEMBALIAN';
-            labelKembalian.className = 'text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400';
-            statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700 shadow-xs';
+            labelKembalian.textContent = 'Kembalian';
+            labelKembalian.className = 'font-medium text-zinc-600 dark:text-slate-400';
+            statusBadge.className = 'rounded-md bg-zinc-200/80 px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:bg-slate-800 dark:text-slate-300';
             statusBadge.textContent = 'Belum Dibayar';
-            box.className = 'rounded-2xl p-4 border-2 bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 transition-all';
+            box.className = 'flex items-center justify-between rounded-lg border border-zinc-200/80 bg-zinc-50 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/60';
         } else if (kembalian < 0) {
             const kurang = Math.abs(kembalian);
             kembalianDisplay.textContent = new Intl.NumberFormat('id-ID').format(kurang);
-            kembalianDisplay.className = 'text-2xl font-black text-red-600 dark:text-red-400 mt-0.5 tabular-nums';
-            labelKembalian.textContent = 'KURANG BAYAR';
-            labelKembalian.className = 'text-xs font-extrabold uppercase tracking-wider text-red-600 dark:text-red-400';
-            statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 border border-red-300 dark:border-red-700 shadow-xs';
-            statusBadge.textContent = 'Kurang Rp ' + new Intl.NumberFormat('id-ID').format(kurang);
-            box.className = 'rounded-2xl p-4 border-2 bg-red-50/70 dark:bg-red-950/20 border-red-300 dark:border-red-800 transition-all';
+            labelKembalian.textContent = 'Kurang Bayar';
+            labelKembalian.className = 'font-medium text-red-700 dark:text-red-400';
+            statusBadge.className = 'rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-700 dark:bg-red-950 dark:text-red-300';
+            statusBadge.textContent = 'Kurang Bayar';
+            box.className = 'flex items-center justify-between rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-xs dark:border-red-900/50 dark:bg-red-950/25';
         } else if (kembalian === 0) {
             kembalianDisplay.textContent = '0';
-            kembalianDisplay.className = 'text-2xl font-black text-[#0F6E56] dark:text-emerald-400 mt-0.5 tabular-nums';
-            labelKembalian.textContent = 'KEMBALIAN';
-            labelKembalian.className = 'text-xs font-extrabold uppercase tracking-wider text-[#0F6E56] dark:text-emerald-400';
-            statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-[#E1F5EE] text-[#0F6E56] dark:bg-emerald-950 dark:text-emerald-300 border border-[#5DCAA5] dark:border-emerald-700 shadow-xs';
+            labelKembalian.textContent = 'Kembalian';
+            labelKembalian.className = 'font-medium text-[#0F6E56] dark:text-emerald-400';
+            statusBadge.className = 'rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-[#0F6E56] dark:bg-emerald-950 dark:text-emerald-300';
             statusBadge.textContent = 'Uang Pas';
-            box.className = 'rounded-2xl p-4 border-2 bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-700 transition-all';
+            box.className = 'flex items-center justify-between rounded-lg border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/25';
         } else {
             kembalianDisplay.textContent = new Intl.NumberFormat('id-ID').format(kembalian);
-            kembalianDisplay.className = 'text-2xl font-black text-[#0F6E56] dark:text-emerald-400 mt-0.5 tabular-nums';
-            labelKembalian.textContent = 'KEMBALIAN';
-            labelKembalian.className = 'text-xs font-extrabold uppercase tracking-wider text-[#0F6E56] dark:text-emerald-400';
-            statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-[#E1F5EE] text-[#0F6E56] dark:bg-emerald-950 dark:text-emerald-300 border border-[#5DCAA5] dark:border-emerald-700 shadow-xs';
-            statusBadge.textContent = 'Kembalian Rp ' + new Intl.NumberFormat('id-ID').format(kembalian);
-            box.className = 'rounded-2xl p-4 border-2 bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-700 transition-all';
+            labelKembalian.textContent = 'Kembalian';
+            labelKembalian.className = 'font-medium text-[#0F6E56] dark:text-emerald-400';
+            statusBadge.className = 'rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-[#0F6E56] dark:bg-emerald-950 dark:text-emerald-300';
+            statusBadge.textContent = 'Lebih Bayar';
+            box.className = 'flex items-center justify-between rounded-lg border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/25';
         }
     }
 
@@ -1870,8 +2068,22 @@
             return;
         }
 
-        const kasir = (window.jQuery ? $('#nota_kasir').val() : document.getElementById('nota_kasir')?.value)?.trim() || 'Kasir';
+        const kasir = (window.jQuery ? $('#nota_kasir').val() : document.getElementById('nota_kasir')?.value)?.trim();
         const sales = (window.jQuery ? $('#nota_sales').val() : document.getElementById('nota_sales')?.value)?.trim();
+
+        if (!kasir) {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Kasir Wajib Dipilih',
+                    text: 'Silakan pilih Kasir terlebih dahulu.',
+                    confirmButtonColor: '#0F6E56'
+                });
+            } else {
+                alert('Kasir wajib dipilih.');
+            }
+            return;
+        }
 
         if (!sales) {
             if (window.Swal) {
@@ -1966,17 +2178,39 @@
         .then(res => res.json())
         .then(res => {
             if (res.success) {
+                const createdNotaId = res.nota_id;
+                const printUrl = res.print_url || (createdNotaId ? `/nota/${createdNotaId}/print` : '');
                 if (window.Swal) {
+                    let printedAfterPay = false;
                     Swal.fire({
                         icon: 'success',
-                        title: 'Berhasil Disimpan!',
+                        title: 'Nota Berhasil Disimpan!',
                         text: res.message || 'Nota penjualan berhasil dibuat.',
-                        confirmButtonColor: '#10b981'
+                        showCancelButton: Boolean(createdNotaId),
+                        confirmButtonText: createdNotaId ? 'Cetak Nota' : 'Selesai',
+                        cancelButtonText: 'Tutup',
+                        confirmButtonColor: '#0F6E56',
+                        cancelButtonColor: '#64748b',
+                        preConfirm: () => {
+                            if (createdNotaId && printUrl) {
+                                const printForm = document.getElementById('formPrintNotaAfterPay');
+                                if (printForm) {
+                                    printForm.action = printUrl;
+                                    printForm.submit();
+                                    printedAfterPay = true;
+                                }
+                            }
+                            return true;
+                        }
                     }).then(() => {
-                        window.location.reload();
+                        if (printedAfterPay) {
+                            setTimeout(() => reloadHarianPage(), 250);
+                        } else {
+                            reloadHarianPage();
+                        }
                     });
                 } else {
-                    window.location.reload();
+                    reloadHarianPage();
                 }
             } else {
                 resetNotaButtons();
@@ -2007,6 +2241,22 @@
         });
     }
 
+    // Navigasi ulang ringan memanfaatkan cache aset browser + tampilkan indikator loading
+    function reloadHarianPage() {
+        if (window.Swal) {
+            Swal.fire({
+                title: 'Memuat ulang data...',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        }
+        window.location.assign(window.location.href);
+    }
+
     // SweetAlert Konfirmasi Hapus Pembelian
     function confirmDeletePembelian(id, supplier) {
         if (window.Swal) {
@@ -2034,6 +2284,29 @@
 
     // Modal Edit Field Finansial
     let isSubmittingEditField = false;
+
+    function handleEditFieldInput(input) {
+        if (!input) return;
+        if (input.dataset.isPembulatan === 'true') {
+            const raw = String(input.value || '');
+            const isNeg = raw.trimStart().startsWith('-');
+            let digits = raw.replace(/[^0-9]/g, '');
+            if (digits.length > 1) {
+                digits = digits.replace(/^0+/, '') || '0';
+            }
+            // Batasi langsung maksimal 2 digit (-99 s.d. 99) agar user tidak bisa mengetik > 99 atau < -99
+            if (digits.length > 2) {
+                digits = digits.slice(0, 2);
+            }
+            input.value = isNeg
+                ? (digits === '0' ? '-' : ('-' + digits))
+                : digits;
+            return;
+        }
+        const allowNeg = input.dataset.allowNegative === 'true';
+        formatCurrencyInput(input, allowNeg);
+    }
+
     function openEditModal(fieldName, fieldLabel, currentValue) {
         isSubmittingEditField = false;
         const btnEdit = document.getElementById('btnSimpanEditField');
@@ -2046,12 +2319,38 @@
         document.getElementById('edit_field_label').textContent = `${fieldLabel} (Rp)`;
         document.getElementById('edit_field_name').name = fieldName;
         const editValInput = document.getElementById('edit_field_value');
-        const allowNeg = (fieldName === 'pembulatan');
+        const editHint = document.getElementById('edit_field_hint');
+        const isPembulatan = (fieldName === 'pembulatan');
+        const isSetorLaba = (fieldName === 'setor_laba_mkl');
+        const allowNegative = isPembulatan || isSetorLaba;
         editValInput.name = fieldName;
-        editValInput.dataset.allowNegative = allowNeg ? 'true' : 'false';
+        editValInput.dataset.allowNegative = allowNegative ? 'true' : 'false';
+        editValInput.dataset.isPembulatan = isPembulatan ? 'true' : 'false';
+        if (isPembulatan) {
+            editValInput.maxLength = 3;
+            editValInput.setAttribute('inputmode', 'text');
+        } else if (isSetorLaba) {
+            editValInput.removeAttribute('maxlength');
+            editValInput.setAttribute('inputmode', 'text');
+        } else {
+            editValInput.removeAttribute('maxlength');
+            editValInput.setAttribute('inputmode', 'numeric');
+        }
+        if (editHint) {
+            if (isPembulatan) {
+                editHint.textContent = 'Bilangan bulat antara -99 sampai 99 (maks. 2 digit).';
+                editHint.classList.remove('hidden');
+            } else if (isSetorLaba) {
+                editHint.textContent = 'Bilangan bulat positif atau negatif (contoh -50.000 khusus koreksi kelebihan setor bulan lalu). Setiap setoran/koreksi melewati persetujuan Area Manager.';
+                editHint.classList.remove('hidden');
+            } else {
+                editHint.textContent = '';
+                editHint.classList.add('hidden');
+            }
+        }
         editValInput.value = (parseFloat(currentValue) === 0 || currentValue === '' || currentValue === null)
             ? ''
-            : formatRibuan(parseFloat(currentValue), allowNeg);
+            : (isPembulatan ? String(Math.trunc(parseFloat(currentValue))) : formatRibuan(parseFloat(currentValue), allowNegative));
         openModalWithAnim('modalEditField', () => {
             editValInput.focus();
             editValInput.select();
@@ -2065,7 +2364,7 @@
     // Dan pasang proteksi pencegahan double submit pada form entri data
     window.addEventListener('DOMContentLoaded', function() {
         updateTutupBukuButtonState();
-        ['approval_officer_nip', 'approval_officer_code', 'tutup_buku_officer_nip', 'tutup_buku_officer_code', 'buka_buku_officer_nip', 'buka_buku_officer_code', 'kasir_nip', 'kasir_password', 'approval_notes'].forEach(function(id) {
+        ['approval_officer_nip', 'approval_officer_code', 'tutup_buku_officer_nip', 'tutup_buku_officer_code', 'buka_buku_officer_nip', 'buka_buku_officer_code', 'kasir_nip', 'kasir_password'].forEach(function(id) {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
@@ -2119,7 +2418,7 @@
             });
         }
 
-        // Form Edit Field: bersihkan format titik ribuan (fallback 0 jika kosong) & cegah double submit
+        // Form Edit Field: bersihkan format titik ribuan (fallback 0 jika kosong), validasi pembulatan -99..99 & cegah double submit
         const formEditField = document.getElementById('formEditField');
         if (formEditField) {
             formEditField.addEventListener('submit', function(e) {
@@ -2129,7 +2428,25 @@
                 }
                 const editValInput = document.getElementById('edit_field_value');
                 if (editValInput) {
-                    editValInput.value = String(parseRibuan(editValInput.value));
+                    const parsedVal = parseRibuan(editValInput.value);
+                    if (editValInput.name === 'pembulatan') {
+                        if (!Number.isInteger(parsedVal) || parsedVal < -99 || parsedVal > 99) {
+                            e.preventDefault();
+                            editValInput.focus();
+                            if (window.Swal) {
+                                Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Nilai Pembulatan Tidak Valid',
+                                    text: 'Pembulatan harus berupa bilangan bulat antara -99 sampai 99.',
+                                    confirmButtonColor: '#0F6E56'
+                                });
+                            } else {
+                                alert('Pembulatan harus berupa bilangan bulat antara -99 sampai 99.');
+                            }
+                            return false;
+                        }
+                    }
+                    editValInput.value = String(parsedVal);
                 }
                 isSubmittingEditField = true;
                 const btn = document.getElementById('btnSimpanEditField');
@@ -2147,14 +2464,6 @@
             });
         }
     });
-
-    @if(request('print'))
-    window.addEventListener('DOMContentLoaded', function() {
-        setTimeout(function() {
-            window.print();
-        }, 300);
-    });
-    @endif
 </script>
 @endpush
 @endsection

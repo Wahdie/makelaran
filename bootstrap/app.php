@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthAdmin;
 use App\Http\Middleware\AuthMakelaran;
 use App\Http\Middleware\EnsureAdminAccess;
+use App\Http\Middleware\EnsureAdminCapability;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.makelaran' => AuthMakelaran::class,
             'auth.admin' => AuthAdmin::class,
             'admin.access' => EnsureAdminAccess::class,
+            'admin.capability' => EnsureAdminCapability::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

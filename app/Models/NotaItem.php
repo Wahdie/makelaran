@@ -16,12 +16,22 @@ class NotaItem extends Model
 
     protected $fillable = [
         'nota_penjualan_id',
+        'kode_barang',
         'nama_barang',
         'qty',
-        'satuan',
         'harga_satuan',
         'total',
     ];
+
+    /**
+     * Format tampilan standar: "KODE - Nama Barang" jika kode_barang terisi, atau "Nama Barang" saja.
+     */
+    public function getDisplayNamaAttribute(): string
+    {
+        $kode = trim((string) ($this->kode_barang ?? ''));
+
+        return $kode !== '' ? "{$kode} - {$this->nama_barang}" : (string) $this->nama_barang;
+    }
 
     protected $casts = [
         'qty' => 'decimal:2',

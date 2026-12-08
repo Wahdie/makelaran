@@ -3,10 +3,14 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Kode Link Penanda Akses Dashboard Admin (db_wamb.link.nama)
+    | Kode Link Penanda Akses Panel Admin & Area Manager (db_wamb.link.nama)
     |--------------------------------------------------------------------------
+    | 2 role pada panel `/admin` (selain akun Toko di `db_wamb.store`):
+    | - `makelaran_super_admin`  : Super Admin HO (akses penuh seluruh panel `/admin`)
+    | - `makelaran_area_manager` : Area Manager (khusus halaman Approval Setoran Laba `/admin/setoran`)
     */
-    'admin_access_link' => env('MAKELARAN_ADMIN_ACCESS_LINK', 'makelaran_admin'),
+    'super_admin_link' => env('MAKELARAN_SUPER_ADMIN_LINK', 'makelaran_super_admin'),
+    'area_manager_link' => env('MAKELARAN_AREA_MANAGER_LINK', 'makelaran_area_manager'),
 
     /*
     |--------------------------------------------------------------------------

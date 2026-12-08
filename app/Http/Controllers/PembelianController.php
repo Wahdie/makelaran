@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePembelianRequest;
 use App\Models\LaporanHarian;
 use App\Models\Pembelian;
+use App\Services\GuardTransaksiHarian;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PembelianController extends Controller
 {
+    public function __construct(
+        protected GuardTransaksiHarian $guardTransaksi
+    ) {}
+
     /**
      * Store a newly created purchase.
      */
@@ -33,16 +38,17 @@ class PembelianController extends Controller
             abort(403, 'Akses ditolak: Anda tidak memiliki wewenang untuk toko ini.');
         }
 
-        // Guard: Tolak jika sudah Tutup Buku
-        if ($laporan->isClosed()) {
+        // Guard A12 & status tutup buku
+        $guard = $this->guardTransaksi->checkWriteAllowed($laporan, 'tambah_pembelian');
+        if (! $guard['allowed']) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Laporan harian tanggal ini sudah Tutup Buku. Tidak dapat menambah pembelian.',
-                ], 422);
+                    'message' => $guard['message'],
+                ], $guard['status']);
             }
 
-            return back()->with('error', 'Laporan harian tanggal ini sudah Tutup Buku. Tidak dapat menambah pembelian.');
+            return back()->with('error', $guard['message']);
         }
 
         $disk = config('filesystems.attachment_disk', 'local');
@@ -108,16 +114,17 @@ class PembelianController extends Controller
             abort(403, 'Akses ditolak: Anda tidak memiliki wewenang untuk toko ini.');
         }
 
-        // Guard: Tolak hapus jika sudah Tutup Buku
-        if ($laporan->isClosed()) {
+        // Guard A12 & status tutup buku
+        $guard = $this->guardTransaksi->checkWriteAllowed($laporan, 'hapus_pembelian');
+        if (! $guard['allowed']) {
             if (request()->expectsJson() || request()->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Laporan harian tanggal ini sudah Tutup Buku. Entri pembelian tidak dapat dihapus.',
-                ], 422);
+                    'message' => $guard['message'],
+                ], $guard['status']);
             }
 
-            return back()->with('error', 'Laporan harian tanggal ini sudah Tutup Buku. Entri pembelian tidak dapat dihapus.');
+            return back()->with('error', $guard['message']);
         }
 
         // Soft delete entri pembelian, catat user yang menghapus, dan pertahankan file bukti transaksi (S2)

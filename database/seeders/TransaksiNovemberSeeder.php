@@ -9,6 +9,7 @@ use App\Models\Pembelian;
 use App\Models\Product;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
 class TransaksiNovemberSeeder extends Seeder
@@ -58,37 +59,53 @@ class TransaksiNovemberSeeder extends Seeder
 
         // Master katalog produk cat/bahan bangunan realistis (disinkronkan dengan wamb.tmabrg)
         $catalog = [
-            ['name' => 'AQUAPROOF PUTIH 20KG', 'unit' => 'pail', 'buy' => 580000, 'sell' => 650000],
-            ['name' => 'AQUAPROOF ABU-ABU 4KG', 'unit' => 'galon', 'buy' => 135000, 'sell' => 155000],
-            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 4KG', 'unit' => 'galon', 'buy' => 140000, 'sell' => 165000],
-            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 20KG', 'unit' => 'pail', 'buy' => 640000, 'sell' => 720000],
-            ['name' => 'DULUX PENTALITE BRILLIANT WHITE 2.5LT', 'unit' => 'galon', 'buy' => 210000, 'sell' => 245000],
-            ['name' => 'DULUX CATYLAC PUTIH 25KG', 'unit' => 'pail', 'buy' => 560000, 'sell' => 635000],
-            ['name' => 'NIPPON WEATHERBOND BRILLIANT WHITE 20LT', 'unit' => 'pail', 'buy' => 1250000, 'sell' => 1420000],
-            ['name' => 'NIPPON VINILEX WHITE 1000 25KG', 'unit' => 'pail', 'buy' => 590000, 'sell' => 670000],
-            ['name' => 'AVIAN CAT KAYU & BESI HITAM 1LT', 'unit' => 'klg', 'buy' => 65000, 'sell' => 78000],
-            ['name' => 'AVIAN CAT KAYU & BESI PUTIH 1LT', 'unit' => 'klg', 'buy' => 65000, 'sell' => 78000],
-            ['name' => 'KUAS ROLL ACE OLDFIELDS 9 INCH', 'unit' => 'pcs', 'buy' => 38000, 'sell' => 45000],
-            ['name' => 'KUAS CAT ETERNA 633 3 INCH', 'unit' => 'pcs', 'buy' => 15000, 'sell' => 20000],
-            ['name' => 'THIN 3RING MERAH 1GLN', 'unit' => 'galon', 'buy' => 72000, 'sell' => 88000],
-            ['name' => 'THIN 3RING HIJAU 5LT', 'unit' => '5LT', 'buy' => 85000, 'sell' => 105000],
-            ['name' => '3M DOUBLE TAPE 1BH WHITE', 'unit' => '1BH', 'buy' => 22000, 'sell' => 30000],
-            ['name' => '3M PE FOAM 1BH GREY 5M', 'unit' => '1BH', 'buy' => 35000, 'sell' => 45000],
-            ['name' => 'CAT GENTENG ABSOLUTE 2.5L 35', 'unit' => 'galon', 'buy' => 110000, 'sell' => 135000],
-            ['name' => 'AQUA ACRYLX 955 0.9K WHITE', 'unit' => '1KG', 'buy' => 70000, 'sell' => 85000],
-            ['name' => 'JOTUN JOTAPLAST CAT TEMBOK 18LT', 'unit' => 'pail', 'buy' => 480000, 'sell' => 550000],
-            ['name' => 'PROPAN ECO EMULSION EE-4010 25KG', 'unit' => 'pail', 'buy' => 520000, 'sell' => 595000],
-            ['name' => 'AM 110 PELAPIS ANTI BOCOR 4KG', 'unit' => 'galon', 'buy' => 130000, 'sell' => 155000],
-            ['name' => 'MOWILEX EMULSION WHITE E-1000 2.5LT', 'unit' => 'galon', 'buy' => 215000, 'sell' => 250000],
-            ['name' => 'CAT DUCO DANAGLOSS HITAM 1LT', 'unit' => 'klg', 'buy' => 85000, 'sell' => 105000],
-            ['name' => 'KERTAS AMPLAS NORTON WATERPROOF NO. 400', 'unit' => 'lembar', 'buy' => 6000, 'sell' => 9000],
-            ['name' => 'LAKBAN KERTAS DAIMARU 1 INCH', 'unit' => 'roll', 'buy' => 10000, 'sell' => 14000],
+            ['name' => 'AQUAPROOF PUTIH 20KG', 'buy' => 580000, 'sell' => 650000],
+            ['name' => 'AQUAPROOF ABU-ABU 4KG', 'buy' => 135000, 'sell' => 155000],
+            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 4KG', 'buy' => 140000, 'sell' => 165000],
+            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 20KG', 'buy' => 640000, 'sell' => 720000],
+            ['name' => 'DULUX PENTALITE BRILLIANT WHITE 2.5LT', 'buy' => 210000, 'sell' => 245000],
+            ['name' => 'DULUX CATYLAC PUTIH 25KG', 'buy' => 560000, 'sell' => 635000],
+            ['name' => 'NIPPON WEATHERBOND BRILLIANT WHITE 20LT', 'buy' => 1250000, 'sell' => 1420000],
+            ['name' => 'NIPPON VINILEX WHITE 1000 25KG', 'buy' => 590000, 'sell' => 670000],
+            ['name' => 'AVIAN CAT KAYU & BESI HITAM 1LT', 'buy' => 65000, 'sell' => 78000],
+            ['name' => 'AVIAN CAT KAYU & BESI PUTIH 1LT', 'buy' => 65000, 'sell' => 78000],
+            ['name' => 'KUAS ROLL ACE OLDFIELDS 9 INCH', 'buy' => 38000, 'sell' => 45000],
+            ['name' => 'KUAS CAT ETERNA 633 3 INCH', 'buy' => 15000, 'sell' => 20000],
+            ['name' => 'THIN 3RING MERAH 1GLN', 'buy' => 72000, 'sell' => 88000],
+            ['name' => 'THIN 3RING HIJAU 5LT', 'buy' => 85000, 'sell' => 105000],
+            ['name' => '3M DOUBLE TAPE 1BH WHITE', 'buy' => 22000, 'sell' => 30000],
+            ['name' => '3M PE FOAM 1BH GREY 5M', 'buy' => 35000, 'sell' => 45000],
+            ['name' => 'CAT GENTENG ABSOLUTE 2.5L 35', 'buy' => 110000, 'sell' => 135000],
+            ['name' => 'AQUA ACRYLX 955 0.9K WHITE', 'buy' => 70000, 'sell' => 85000],
+            ['name' => 'JOTUN JOTAPLAST CAT TEMBOK 18LT', 'buy' => 480000, 'sell' => 550000],
+            ['name' => 'PROPAN ECO EMULSION EE-4010 25KG', 'buy' => 520000, 'sell' => 595000],
+            ['name' => 'AM 110 PELAPIS ANTI BOCOR 4KG', 'buy' => 130000, 'sell' => 155000],
+            ['name' => 'MOWILEX EMULSION WHITE E-1000 2.5LT', 'buy' => 215000, 'sell' => 250000],
+            ['name' => 'CAT DUCO DANAGLOSS HITAM 1LT', 'buy' => 85000, 'sell' => 105000],
+            ['name' => 'KERTAS AMPLAS NORTON WATERPROOF NO. 400', 'buy' => 6000, 'sell' => 9000],
+            ['name' => 'LAKBAN KERTAS DAIMARU 1 INCH', 'buy' => 10000, 'sell' => 14000],
         ];
 
+        // Lookup kode_barang (BrKd) dari db_wamb.tmabrg (read-only) untuk barang yang terdaftar
+        $tmabrgMap = [];
+        try {
+            $catalogNames = array_column($catalog, 'name');
+            $tmabrgRows = DB::connection('db_wamb')->table('tmabrg')
+                ->whereIn('BrNm', $catalogNames)
+                ->get(['BrKd', 'BrNm']);
+            foreach ($tmabrgRows as $row) {
+                $tmabrgMap[strtoupper(trim((string) $row->BrNm))] = trim((string) $row->BrKd);
+            }
+        } catch (\Throwable) {
+            // Fallback jika db_wamb tidak tersedia
+        }
+
         // Simpan juga ke model Product lokal untuk autocomplete fallback
-        foreach ($catalog as $item) {
+        foreach ($catalog as &$item) {
+            $item['kode_barang'] = $tmabrgMap[strtoupper($item['name'])] ?? null;
             Product::firstOrCreate(['nama_barang' => $item['name']]);
         }
+        unset($item);
 
         $suppliers = [
             'Toko Cat Sejahtera Mandiri',
@@ -187,8 +204,8 @@ class TransaksiNovemberSeeder extends Seeder
                     $totalJual += $lineJual;
 
                     $dayItems[] = [
+                        'kode_barang' => $product['kode_barang'],
                         'name' => $product['name'],
-                        'unit' => $product['unit'],
                         'qty' => $qty,
                         'buy_price' => $product['buy'],
                         'sell_price' => $product['sell'],
@@ -244,9 +261,9 @@ class TransaksiNovemberSeeder extends Seeder
                     foreach ($dayItems as $item) {
                         NotaItem::create([
                             'nota_penjualan_id' => $nota->id,
+                            'kode_barang' => $item['kode_barang'],
                             'nama_barang' => $item['name'],
                             'qty' => $item['qty'],
-                            'satuan' => $item['unit'],
                             'harga_satuan' => $item['sell_price'],
                             'total' => $item['line_jual'],
                         ]);
@@ -283,9 +300,9 @@ class TransaksiNovemberSeeder extends Seeder
                     foreach ($slice1 as $item) {
                         NotaItem::create([
                             'nota_penjualan_id' => $nota1->id,
+                            'kode_barang' => $item['kode_barang'],
                             'nama_barang' => $item['name'],
                             'qty' => $item['qty'],
-                            'satuan' => $item['unit'],
                             'harga_satuan' => $item['sell_price'],
                             'total' => $item['line_jual'],
                         ]);
@@ -313,9 +330,9 @@ class TransaksiNovemberSeeder extends Seeder
                     foreach ($slice2 as $item) {
                         NotaItem::create([
                             'nota_penjualan_id' => $nota2->id,
+                            'kode_barang' => $item['kode_barang'],
                             'nama_barang' => $item['name'],
                             'qty' => $item['qty'],
-                            'satuan' => $item['unit'],
                             'harga_satuan' => $item['sell_price'],
                             'total' => $item['line_jual'],
                         ]);
@@ -387,7 +404,7 @@ class TransaksiNovemberSeeder extends Seeder
         foreach ($items as $item) {
             $name = strlen($item['name']) > 32 ? substr($item['name'], 0, 30).'..' : $item['name'];
             imagestring($img, 2, 28, $y, $name, $textColor);
-            imagestring($img, 2, 290, $y, $item['qty'].' '.$item['unit'], $mutedColor);
+            imagestring($img, 2, 290, $y, (string) $item['qty'], $mutedColor);
             imagestring($img, 2, 360, $y, number_format($item['buy_price'], 0, ',', '.'), $mutedColor);
             imagestring($img, 2, $width - 100, $y, number_format($item['line_beli'], 0, ',', '.'), $textColor);
             $y += 34;

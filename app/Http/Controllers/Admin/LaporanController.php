@@ -4,14 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exports\LaporanMakelaranExport;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\AdminReportFilterRequest;
 use App\Models\Pembelian;
 use App\Services\Admin\AdminAuditLogger;
+use App\Services\Admin\AdminLaporanHierarchyService;
 use App\Services\Admin\AdminReportQueryService;
-use App\Services\Admin\StoreAreaService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,74 +18,181 @@ use Symfony\Component\HttpFoundation\Response;
 class LaporanController extends Controller
 {
     public function __construct(
-        protected StoreAreaService $storeAreaService,
+        protected AdminLaporanHierarchyService $hierarchyService,
         protected AdminReportQueryService $queryService,
         protected AdminAuditLogger $auditLogger
     ) {}
 
     /**
-     * Daftar laporan harian lintas toko (/admin/laporan).
+     * Level 1: Daftar Area & progres bulanan (/admin/laporan?bulan=YYYY-MM).
+     * Pagination server-side default 10 area per halaman (opsi 10/25/50/100) + pencarian opsional ?q=.
      */
-    public function index(AdminReportFilterRequest $request): View
+    public function index(Request $request): View
     {
-        $filters = $request->resolvedFilters();
-        $result = $this->queryService->getPaginatedLaporan($filters);
+        $month = $this->hierarchyService->resolveMonth($request->query('bulan'));
+        $data = $this->hierarchyService->getAreaSummary($month);
+
+        $statusFilter = trim((string) $request->query('status', ''));
+        if (! in_array($statusFilter, ['completed', 'pending'], true)) {
+            $statusFilter = '';
+        }
+
+        $rowsInput = $statusFilter !== ''
+            ? array_values(array_filter($data['rows'], fn (array $r) => ($r['status_key'] ?? '') === $statusFilter))
+            : $data['rows'];
+
+        $paged = $this->paginateHierarchyRows(
+            $request,
+            $rowsInput,
+            $month['bulan_param'],
+            fn (array $row): string => ($row['nama_area'] ?? '').' '
+                .($row['kode_area'] ?? '').' '
+                .($row['wilayah'] ?? '').' '
+                .($row['status_label'] ?? ''),
+            $statusFilter
+        );
 
         return view('admin.laporan.index', [
-            'title' => 'Laporan Harian Lintas Toko',
-            'filters' => $filters,
-            'areas' => $this->storeAreaService->getActiveAreas(),
-            'allStores' => $this->storeAreaService->getActiveRetailStores(),
-            'paginator' => $result['paginator'],
-            'pageTotals' => $result['page_totals'],
-            'overallTotals' => $result['overall_totals'],
+            'title' => 'Laporan Bulanan per Area — '.$month['label'],
+            'month' => $month,
+            'rows' => $paged['paginator'],
+            'summary' => $data['summary'],
+            'search' => $paged['search'],
+            'statusFilter' => $statusFilter,
+            'perPage' => $paged['perPage'],
+            'allowedPerPage' => $paged['allowedPerPage'],
         ]);
     }
 
     /**
-     * Endpoint JSON DataTables server-side untuk tabel Laporan Harian (/admin/laporan/data).
+     * Level 2: Daftar Toko dalam 1 Area (/admin/laporan/area/{areaId}?bulan=YYYY-MM).
+     * Pagination server-side default 10 toko per halaman (opsi 10/25/50/100) + pencarian opsional ?q=.
      */
-    public function data(AdminReportFilterRequest $request): JsonResponse
+    public function area(Request $request, int $areaId): View
     {
-        $filters = $request->resolvedFilters();
+        $month = $this->hierarchyService->resolveMonth($request->query('bulan'));
+        $data = $this->hierarchyService->getAreaStoresSummary($areaId, $month);
 
-        $draw = max(1, (int) $request->query('draw', 1));
-        $start = max(0, (int) $request->query('start', 0));
-        $length = (int) $request->query('length', $filters['per_page']);
-        $length = $length <= 0 ? 25 : min(100, $length);
+        if (! $data) {
+            abort(404, 'Area tidak ditemukan.');
+        }
 
-        $search = trim((string) data_get($request->query('search'), 'value', ''));
-        $orderColIdx = (int) data_get($request->query('order'), '0.column', 0);
-        $orderDir = strtolower((string) data_get($request->query('order'), '0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $statusFilter = trim((string) $request->query('status', ''));
+        if (! in_array($statusFilter, ['completed', 'pending'], true)) {
+            $statusFilter = '';
+        }
 
-        $columnSortMap = [
-            0 => 'tanggal',
-            1 => 'kode_toko',
-            2 => 'kode_toko',
-            3 => 'saldo_awal',
-            4 => 'pinjam_modal_kasir',
-            5 => 'tambahan_modal',
-            6 => 'total_pembelian',
-            7 => 'total_penjualan',
-            8 => 'laba_rugi',
-            9 => 'setor_laba_mkl',
-            10 => 'setor_modal_mkl',
-            11 => 'pembulatan',
-            12 => 'saldo_akhir',
-            13 => 'status',
-            14 => 'tanggal',
-        ];
+        $rowsInput = $statusFilter !== ''
+            ? array_values(array_filter($data['rows'], fn (array $r) => ($r['status_key'] ?? '') === $statusFilter))
+            : $data['rows'];
 
-        $filters['sort'] = $columnSortMap[$orderColIdx] ?? 'tanggal';
-        $filters['dir'] = $orderDir;
+        $paged = $this->paginateHierarchyRows(
+            $request,
+            $rowsInput,
+            $month['bulan_param'],
+            fn (array $row): string => ($row['store_call'] ?? '').' '
+                .($row['nama_toko'] ?? '').' '
+                .($row['kode_toko'] ?? '').' '
+                .($row['status_label'] ?? ''),
+            $statusFilter
+        );
 
-        $payload = $this->queryService->getLaporanDataTable($filters, $start, $length, $search, $draw);
-
-        return response()->json($payload);
+        return view('admin.laporan.area', [
+            'title' => 'Laporan Area '.$data['area']['nama_area'].' — '.$month['label'],
+            'month' => $month,
+            'area' => $data['area'],
+            'rows' => $paged['paginator'],
+            'totalStores' => count($data['rows']),
+            'totals' => $data['totals'],
+            'search' => $paged['search'],
+            'statusFilter' => $statusFilter,
+            'perPage' => $paged['perPage'],
+            'allowedPerPage' => $paged['allowedPerPage'],
+        ]);
     }
 
     /**
-     * Detail baca-saja satu laporan harian (/admin/laporan/{id}).
+     * Helper pagination server-side ringan untuk Level 1 (Area) dan Level 2 (Toko).
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  callable(array<string, mixed>): string  $searchExtractor
+     * @return array{paginator: LengthAwarePaginator, search: string, perPage: int, allowedPerPage: array<int, int>}
+     */
+    private function paginateHierarchyRows(
+        Request $request,
+        array $rows,
+        string $bulanParam,
+        callable $searchExtractor,
+        string $statusFilter = ''
+    ): array {
+        $search = trim((string) $request->query('q', ''));
+        $allowedPerPage = [10, 25, 50, 100];
+        $perPage = (int) $request->query('per_page', 10);
+        if (! in_array($perPage, $allowedPerPage, true)) {
+            $perPage = 10;
+        }
+
+        $filtered = collect($rows);
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $filtered = $filtered->filter(
+                fn (array $row): bool => str_contains(mb_strtolower($searchExtractor($row)), $needle)
+            )->values();
+        }
+
+        $total = $filtered->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $currentPage = max(1, min((int) $request->query('page', 1), $lastPage));
+        $pageItems = $filtered->forPage($currentPage, $perPage)->values();
+
+        $paginator = new LengthAwarePaginator(
+            $pageItems,
+            $total,
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => array_filter([
+                    'bulan' => $bulanParam,
+                    'status' => $statusFilter !== '' ? $statusFilter : null,
+                    'per_page' => $perPage !== 10 ? $perPage : null,
+                    'q' => $search !== '' ? $search : null,
+                ], fn ($v) => $v !== null),
+            ]
+        );
+
+        return [
+            'paginator' => $paginator,
+            'search' => $search,
+            'perPage' => $perPage,
+            'allowedPerPage' => $allowedPerPage,
+        ];
+    }
+
+    /**
+     * Level 3: Seluruh hari dalam bulan untuk 1 Toko (/admin/laporan/toko/{storeId}?bulan=YYYY-MM).
+     */
+    public function toko(Request $request, int $storeId): View
+    {
+        $month = $this->hierarchyService->resolveMonth($request->query('bulan'));
+        $data = $this->hierarchyService->getStoreDailySummary($storeId, $month);
+
+        if (! $data) {
+            abort(404, 'Toko tidak ditemukan.');
+        }
+
+        return view('admin.laporan.toko', [
+            'title' => 'Laporan Harian '.$data['store']['store_call'].' — '.$month['label'],
+            'month' => $month,
+            'store' => $data['store'],
+            'area' => $data['area'],
+            'days' => $data['days'],
+            'totals' => $data['totals'],
+        ]);
+    }
+
+    /**
+     * Level 4: Detail baca-saja satu laporan harian (/admin/laporan/{id}).
      */
     public function show(int|string $id): View
     {
@@ -99,38 +205,7 @@ class LaporanController extends Controller
         return view('admin.laporan.show', [
             'title' => 'Detail Laporan '.$detail['store']['store_call'].' — '.$detail['tanggal_carbon']->format('d/m/Y'),
             'detail' => $detail,
-        ]);
-    }
-
-    /**
-     * Cetak struk harian memakai ulang view harian.print yang sudah ada (/admin/laporan/{id}/print).
-     */
-    public function print(int|string $id): View
-    {
-        $detail = $this->queryService->getLaporanDetail($id);
-
-        if (! $detail) {
-            abort(404, 'Laporan harian tidak ditemukan.');
-        }
-
-        $laporan = $detail['laporan'];
-        $store = $detail['store'];
-
-        return view('harian.print', [
-            'laporan' => $laporan,
-            'tanggal' => $detail['tanggal'],
-            'tanggalObj' => $detail['tanggal_carbon'],
-            'kodeToko' => $laporan->kode_toko,
-            'kodeTokoStr' => $store['kode_toko_str'] !== '' ? $store['kode_toko_str'] : $laporan->kode_toko,
-            'namaToko' => $store['store_call'],
-            'pembelianList' => $laporan->pembelian,
-            'totalPembelian' => $detail['total_pembelian'],
-            'notaList' => $laporan->notaPenjualan,
-            'totalPenjualan' => $detail['total_penjualan'],
-            'labaPenjualan' => $detail['laba_penjualan'],
-            'rugiPenjualan' => $detail['rugi_penjualan'],
-            'totalLabaRugiBulanIni' => $detail['total_laba_rugi_bulan'],
-            'saldoAkhir' => $detail['saldo_akhir'],
+            'bulanParam' => $detail['tanggal_carbon']->format('Y-m'),
         ]);
     }
 

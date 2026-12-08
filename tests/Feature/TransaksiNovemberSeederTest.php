@@ -7,12 +7,18 @@ use App\Models\NotaItem;
 use App\Models\NotaPenjualan;
 use App\Models\Pembelian;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TransaksiNovemberSeederTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** @var array<int, string> */
+    protected array $connectionsToTransact = ['db_makelaran'];
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 class LaporanHarian extends Model
@@ -34,6 +35,9 @@ class LaporanHarian extends Model
         'closed_by_nip',
         'closed_by_name',
         'closing_notes',
+        'hq_approved_at',
+        'hq_approved_by',
+        'hq_approved_name',
     ];
 
     protected $casts = [
@@ -46,6 +50,8 @@ class LaporanHarian extends Model
         'pembulatan' => 'decimal:2',
         'kasir_verified_at' => 'datetime',
         'closed_at' => 'datetime',
+        'hq_approved_at' => 'datetime',
+        'hq_approved_by' => 'integer',
     ];
 
     public function isClosed(): bool
@@ -56,6 +62,113 @@ class LaporanHarian extends Model
     public function isOpen(): bool
     {
         return $this->status !== 'closed';
+    }
+
+    public function isHqApproved(): bool
+    {
+        return ! empty($this->hq_approved_at);
+    }
+
+    public function statusLabel(): string
+    {
+        if ($this->isHqApproved()) {
+            return 'Laporan Selesai';
+        }
+
+        if ($this->isClosed() && $this->hasSetorLaba() && ! $this->isSetorLabaApproved()) {
+            return 'Menunggu Area Manager';
+        }
+
+        return $this->isClosed() ? 'Tutup Laporan' : 'Open';
+    }
+
+    /**
+     * Cek apakah laporan harian ini memiliki transaksi finansial apa pun
+     * (pembelian aktif, nota penjualan, pinjam/tambah modal, setor laba/modal, atau pembulatan).
+     * Digunakan untuk menentukan aturan persetujuan Tutup Laporan:
+     * - Ada transaksi: WAJIB Kepala Toko.
+     * - Nihil transaksi: Kepala Toko ATAU Deputy berizin (`approve_lap = 1`).
+     */
+    public function hasAnyTransaction(): bool
+    {
+        $hasPembelian = $this->relationLoaded('pembelian')
+            ? $this->pembelian->isNotEmpty()
+            : $this->pembelian()->exists();
+
+        if ($hasPembelian) {
+            return true;
+        }
+
+        $hasNota = $this->relationLoaded('notaPenjualan')
+            ? $this->notaPenjualan->isNotEmpty()
+            : $this->notaPenjualan()->exists();
+
+        if ($hasNota) {
+            return true;
+        }
+
+        return abs((float) $this->pinjam_modal_kasir) > 0.0001
+            || abs((float) $this->tambahan_modal) > 0.0001
+            || abs((float) $this->setor_laba_mkl) > 0.0001
+            || abs((float) $this->setor_modal_mkl) > 0.0001
+            || abs((float) $this->pembulatan) > 0.0001;
+    }
+
+    public function hasSetorLaba(): bool
+    {
+        return abs((float) $this->setor_laba_mkl) > 0.0001;
+    }
+
+    public function isSetorLabaApproved(): bool
+    {
+        $approval = $this->relationLoaded('setoranLabaApproval')
+            ? $this->getRelation('setoranLabaApproval')
+            : $this->setoranLabaApproval()->first();
+
+        return $approval instanceof SetoranLabaApproval && $approval->isApproved();
+    }
+
+    public function isSetorLabaRejected(): bool
+    {
+        $approval = $this->relationLoaded('setoranLabaApproval')
+            ? $this->getRelation('setoranLabaApproval')
+            : $this->setoranLabaApproval()->first();
+
+        return $approval instanceof SetoranLabaApproval && $approval->isRejected();
+    }
+
+    public function isSetorLabaPending(): bool
+    {
+        if (! $this->hasSetorLaba()) {
+            return false;
+        }
+
+        $approval = $this->relationLoaded('setoranLabaApproval')
+            ? $this->getRelation('setoranLabaApproval')
+            : $this->setoranLabaApproval()->first();
+
+        return ! ($approval instanceof SetoranLabaApproval);
+    }
+
+    /**
+     * Status approval Setor Laba: 'none' | 'pending' | 'approved' | 'rejected'.
+     */
+    public function setorLabaApprovalStatus(): string
+    {
+        $approval = $this->relationLoaded('setoranLabaApproval')
+            ? $this->getRelation('setoranLabaApproval')
+            : $this->setoranLabaApproval()->first();
+
+        if ($approval instanceof SetoranLabaApproval) {
+            return (string) $approval->status;
+        }
+
+        return $this->hasSetorLaba() ? 'pending' : 'none';
+    }
+
+    public function setoranLabaApproval(): HasOne
+    {
+        return $this->hasOne(SetoranLabaApproval::class, 'laporan_harian_id');
     }
 
     public function isKasirVerified(): bool

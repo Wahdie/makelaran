@@ -35,9 +35,9 @@ class PenjualanSheetExport implements FromCollection, ShouldAutoSize, WithHeadin
             'No',
             'Kode Nota',
             'Status',
+            'Kode Barang',
             'Nama Barang',
             'Qty',
-            'Satuan',
             'Harga Satuan (Rp)',
             'Total (Rp)',
         ];
@@ -59,9 +59,9 @@ class PenjualanSheetExport implements FromCollection, ShouldAutoSize, WithHeadin
             $this->rowNumber,
             $row->notaPenjualan->kode_nota ?? '-',
             strtoupper($row->notaPenjualan->status ?? '-'),
+            $row->kode_barang ?: '-',
             $row->nama_barang,
             $row->qty,
-            $row->satuan,
             $row->harga_satuan,
             $row->total,
         ];

@@ -139,6 +139,7 @@ class AdminReportQueryService
             if (! isset($perStore[$kodeToko])) {
                 $storeMeta = $storesMap[$kodeToko] ?? $this->storeAreaService->getStoreInfo($kodeToko);
                 $perStore[$kodeToko] = [
+                    'store_id' => (int) ($storeMeta['id'] ?? 0),
                     'kode_toko' => $kodeToko,
                     'kode_toko_str' => $storeMeta['kode_toko_str'],
                     'store_call' => $storeMeta['store_call'],
@@ -260,7 +261,7 @@ class AdminReportQueryService
                 'kode_area' => $storeMeta['kode_area'],
                 'nama_area' => $storeMeta['nama_area'],
                 'status' => $isClosed ? 'closed' : 'open',
-                'status_label' => $isClosed ? 'Tutup Buku' : 'Belum Tutup Buku',
+                'status_label' => $isClosed ? 'Tutup Laporan' : 'Belum Tutup Laporan',
                 'laporan_id' => $lapId,
                 'total_pembelian' => $ringkasan['total_pembelian'],
                 'total_penjualan' => $ringkasan['total_penjualan'],
@@ -313,7 +314,14 @@ class AdminReportQueryService
      */
     public function getClosingMonitoring(array $filters): array
     {
+        $modePantau = (string) ($filters['mode_pantau'] ?? 'harian');
+        if ($modePantau === 'bulanan') {
+            return $this->getMonthlyClosingMonitoring($filters);
+        }
+
         $tanggalPantau = (string) ($filters['tanggal_pantau'] ?? Carbon::today()->format('Y-m-d'));
+        $tanggalPantauFormatted = Carbon::parse($tanggalPantau)->format('d/m/Y');
+        $bulanParam = Carbon::parse($tanggalPantau)->format('Y-m');
         $statusFilter = (string) ($filters['status_pantau'] ?? 'all');
 
         $filteredStores = $this->storeAreaService->resolveFilteredStores(
@@ -361,6 +369,9 @@ class AdminReportQueryService
         $rows = [];
         foreach ($filteredStores as $storeMeta) {
             $kodeToko = $storeMeta['kode_toko'];
+            $tokoUrl = ($storeMeta['id'] ?? 0) > 0
+                ? route('admin.laporan.toko', ['storeId' => $storeMeta['id'], 'bulan' => $bulanParam])
+                : null;
             /** @var LaporanHarian|null $lap */
             $lap = $laporans->get($kodeToko);
 
@@ -382,6 +393,20 @@ class AdminReportQueryService
                     'saldo_akhir' => null,
                     'closed_at' => null,
                     'closed_by_name' => null,
+                    'tanggal_belum_tutup' => $tanggalPantau,
+                    'tanggal_belum_tutup_formatted' => $tanggalPantauFormatted,
+                    'unclosed_days_count' => 1,
+                    'unclosed_dates' => [[
+                        'tanggal' => $tanggalPantau,
+                        'tanggal_formatted' => $tanggalPantauFormatted,
+                        'status' => 'belum_ada_laporan',
+                        'status_label' => 'Belum ada laporan',
+                        'laporan_id' => null,
+                        'detail_url' => null,
+                        'total_pembelian' => 0.0,
+                        'total_penjualan' => 0.0,
+                    ]],
+                    'toko_url' => $tokoUrl,
                 ];
             } else {
                 $lapId = (int) $lap->id;
@@ -404,7 +429,7 @@ class AdminReportQueryService
                     'kode_area' => $storeMeta['kode_area'],
                     'nama_area' => $storeMeta['nama_area'],
                     'status' => $isClosed ? 'closed' : 'open',
-                    'status_label' => $isClosed ? 'Tutup buku' : 'Belum tutup buku',
+                    'status_label' => $isClosed ? 'Tutup laporan' : 'Belum tutup laporan',
                     'laporan_id' => $lapId,
                     'total_pembelian' => $ringkasan['total_pembelian'],
                     'total_penjualan' => $ringkasan['total_penjualan'],
@@ -412,6 +437,20 @@ class AdminReportQueryService
                     'saldo_akhir' => $ringkasan['saldo_akhir'],
                     'closed_at' => $lap->closed_at,
                     'closed_by_name' => $lap->closed_by_name,
+                    'tanggal_belum_tutup' => $isClosed ? null : $tanggalPantau,
+                    'tanggal_belum_tutup_formatted' => $isClosed ? '-' : $tanggalPantauFormatted,
+                    'unclosed_days_count' => $isClosed ? 0 : 1,
+                    'unclosed_dates' => $isClosed ? [] : [[
+                        'tanggal' => $tanggalPantau,
+                        'tanggal_formatted' => $tanggalPantauFormatted,
+                        'status' => 'open',
+                        'status_label' => 'Belum tutup laporan',
+                        'laporan_id' => $lapId,
+                        'detail_url' => route('admin.laporan.show', $lapId),
+                        'total_pembelian' => $ringkasan['total_pembelian'],
+                        'total_penjualan' => $ringkasan['total_penjualan'],
+                    ]],
+                    'toko_url' => $tokoUrl,
                 ];
             }
 
@@ -429,6 +468,244 @@ class AdminReportQueryService
 
         return [
             'tanggal_pantau' => $tanggalPantau,
+            'counts' => $counts,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Monitoring Tutup Buku per Bulan: untuk setiap toko menampilkan tanggal paling awal
+     * dalam bulan tersebut yang belum ditutup buku (jumlah query konstan: 3 query ke db_makelaran).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    protected function getMonthlyClosingMonitoring(array $filters): array
+    {
+        $today = Carbon::today();
+        $bulanPantau = (string) ($filters['bulan_pantau'] ?? $today->format('Y-m'));
+        $monthStart = Carbon::createFromFormat('Y-m-d', $bulanPantau.'-01')->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $maxDate = $monthEnd->gt($today) ? $today->copy() : $monthEnd->copy();
+
+        $startStr = $monthStart->format('Y-m-d');
+        $maxStr = $maxDate->format('Y-m-d');
+        $statusFilter = (string) ($filters['status_pantau'] ?? 'all');
+
+        $filteredStores = $this->storeAreaService->resolveFilteredStores(
+            $filters['areas'] ?? ($filters['area'] ?? null),
+            $filters['stores'] ?? []
+        );
+        $storeCodes = $filteredStores->pluck('kode_toko')->all();
+
+        $counts = [
+            'closed' => 0,
+            'open' => 0,
+            'belum_ada_laporan' => 0,
+            'total' => $filteredStores->count(),
+        ];
+
+        if (empty($storeCodes)) {
+            return [
+                'bulan_pantau' => $bulanPantau,
+                'counts' => $counts,
+                'rows' => [],
+            ];
+        }
+
+        $allDates = [];
+        $cursor = $monthStart->copy();
+        while ($cursor->lte($maxDate)) {
+            $allDates[] = $cursor->format('Y-m-d');
+            $cursor->addDay();
+        }
+
+        $laporans = LaporanHarian::query()
+            ->whereBetween('tanggal', [$startStr, $maxStr])
+            ->whereIn('kode_toko', $storeCodes)
+            ->orderBy('tanggal', 'asc')
+            ->get([
+                'id',
+                'tanggal',
+                'kode_toko',
+                'saldo_awal',
+                'pinjam_modal_kasir',
+                'tambahan_modal',
+                'setor_laba_mkl',
+                'setor_modal_mkl',
+                'pembulatan',
+                'status',
+                'closed_at',
+                'closed_by_name',
+            ]);
+
+        $laporansByStore = [];
+        foreach ($laporans as $lap) {
+            $tglKey = $lap->tanggal instanceof Carbon
+                ? $lap->tanggal->format('Y-m-d')
+                : Carbon::parse((string) $lap->tanggal)->format('Y-m-d');
+            $laporansByStore[(string) $lap->kode_toko][$tglKey] = $lap;
+        }
+
+        $aggregates = $this->fetchAggregatesForPeriod($startStr, $maxStr, $storeCodes);
+
+        $rows = [];
+        foreach ($filteredStores as $storeMeta) {
+            $kodeToko = $storeMeta['kode_toko'];
+            $storeMap = $laporansByStore[$kodeToko] ?? [];
+            $tokoUrl = ($storeMeta['id'] ?? 0) > 0
+                ? route('admin.laporan.toko', ['storeId' => $storeMeta['id'], 'bulan' => $bulanPantau])
+                : null;
+
+            if (empty($storeMap)) {
+                $counts['belum_ada_laporan']++;
+                $unclosedDates = array_map(fn (string $dStr): array => [
+                    'tanggal' => $dStr,
+                    'tanggal_formatted' => Carbon::parse($dStr)->format('d/m/Y'),
+                    'status' => 'belum_ada_laporan',
+                    'status_label' => 'Belum ada laporan',
+                    'laporan_id' => null,
+                    'detail_url' => null,
+                    'total_pembelian' => 0.0,
+                    'total_penjualan' => 0.0,
+                ], $allDates);
+
+                $row = [
+                    'kode_toko' => $kodeToko,
+                    'kode_toko_str' => $storeMeta['kode_toko_str'],
+                    'store_call' => $storeMeta['store_call'],
+                    'nama_toko' => $storeMeta['nama_toko'],
+                    'kode_area' => $storeMeta['kode_area'],
+                    'nama_area' => $storeMeta['nama_area'],
+                    'status' => 'belum_ada_laporan',
+                    'status_label' => 'Belum ada laporan',
+                    'laporan_id' => null,
+                    'total_pembelian' => 0.0,
+                    'total_penjualan' => 0.0,
+                    'laba_rugi' => 0.0,
+                    'saldo_akhir' => null,
+                    'closed_at' => null,
+                    'closed_by_name' => null,
+                    'tanggal_belum_tutup' => $startStr,
+                    'tanggal_belum_tutup_formatted' => $monthStart->format('d/m/Y'),
+                    'unclosed_days_count' => count($allDates),
+                    'unclosed_dates' => $unclosedDates,
+                    'toko_url' => $tokoUrl,
+                ];
+            } else {
+                $totalBeli = 0.0;
+                $totalJual = 0.0;
+                $lastSaldoAkhir = null;
+                $lastClosedAt = null;
+                $lastClosedBy = null;
+                $lastLapId = null;
+
+                $earliestUnclosedDate = null;
+                $unclosedDaysCount = 0;
+                $unclosedDates = [];
+
+                foreach ($allDates as $dStr) {
+                    /** @var LaporanHarian|null $lap */
+                    $lap = $storeMap[$dStr] ?? null;
+
+                    if (! $lap) {
+                        $unclosedDaysCount++;
+                        if ($earliestUnclosedDate === null) {
+                            $earliestUnclosedDate = $dStr;
+                        }
+                        $unclosedDates[] = [
+                            'tanggal' => $dStr,
+                            'tanggal_formatted' => Carbon::parse($dStr)->format('d/m/Y'),
+                            'status' => 'belum_ada_laporan',
+                            'status_label' => 'Belum ada laporan',
+                            'laporan_id' => null,
+                            'detail_url' => null,
+                            'total_pembelian' => 0.0,
+                            'total_penjualan' => 0.0,
+                        ];
+
+                        continue;
+                    }
+
+                    $lapId = (int) $lap->id;
+                    $lastLapId = $lapId;
+                    $beli = (float) ($aggregates['pembelian'][$lapId] ?? 0.0);
+                    $jual = (float) ($aggregates['penjualan'][$lapId] ?? 0.0);
+                    $ringkasan = $lap->hitungRingkasanDenganTotal($beli, $jual);
+
+                    $totalBeli += $beli;
+                    $totalJual += $jual;
+                    $lastSaldoAkhir = $ringkasan['saldo_akhir'];
+
+                    if ($lap->isClosed()) {
+                        $lastClosedAt = $lap->closed_at;
+                        $lastClosedBy = $lap->closed_by_name;
+                    } else {
+                        $unclosedDaysCount++;
+                        if ($earliestUnclosedDate === null) {
+                            $earliestUnclosedDate = $dStr;
+                        }
+                        $unclosedDates[] = [
+                            'tanggal' => $dStr,
+                            'tanggal_formatted' => Carbon::parse($dStr)->format('d/m/Y'),
+                            'status' => 'open',
+                            'status_label' => 'Belum tutup laporan',
+                            'laporan_id' => $lapId,
+                            'detail_url' => route('admin.laporan.show', $lapId),
+                            'total_pembelian' => $beli,
+                            'total_penjualan' => $jual,
+                        ];
+                    }
+                }
+
+                $allClosed = $earliestUnclosedDate === null;
+                if ($allClosed) {
+                    $counts['closed']++;
+                } else {
+                    $counts['open']++;
+                }
+
+                $row = [
+                    'kode_toko' => $kodeToko,
+                    'kode_toko_str' => $storeMeta['kode_toko_str'],
+                    'store_call' => $storeMeta['store_call'],
+                    'nama_toko' => $storeMeta['nama_toko'],
+                    'kode_area' => $storeMeta['kode_area'],
+                    'nama_area' => $storeMeta['nama_area'],
+                    'status' => $allClosed ? 'closed' : 'open',
+                    'status_label' => $allClosed ? 'Tutup laporan' : 'Belum tutup laporan',
+                    'laporan_id' => $lastLapId,
+                    'total_pembelian' => $totalBeli,
+                    'total_penjualan' => $totalJual,
+                    'laba_rugi' => $totalJual - $totalBeli,
+                    'saldo_akhir' => $lastSaldoAkhir,
+                    'closed_at' => $lastClosedAt,
+                    'closed_by_name' => $lastClosedBy,
+                    'tanggal_belum_tutup' => $earliestUnclosedDate,
+                    'tanggal_belum_tutup_formatted' => $earliestUnclosedDate
+                        ? Carbon::parse($earliestUnclosedDate)->format('d/m/Y')
+                        : '-',
+                    'unclosed_days_count' => $unclosedDaysCount,
+                    'unclosed_dates' => $unclosedDates,
+                    'toko_url' => $tokoUrl,
+                ];
+            }
+
+            if ($statusFilter === 'all' || $row['status'] === $statusFilter) {
+                $rows[] = $row;
+            }
+        }
+
+        $statusPriority = ['open' => 0, 'belum_ada_laporan' => 1, 'closed' => 2];
+        usort($rows, function (array $a, array $b) use ($statusPriority): int {
+            return ($statusPriority[$a['status']] <=> $statusPriority[$b['status']])
+                ?: strcmp($a['tanggal_belum_tutup'] ?? '9999-12-31', $b['tanggal_belum_tutup'] ?? '9999-12-31')
+                ?: strcmp($a['nama_area'], $b['nama_area'])
+                ?: strcmp($a['store_call'], $b['store_call']);
+        });
+
+        return [
+            'bulan_pantau' => $bulanPantau,
             'counts' => $counts,
             'rows' => $rows,
         ];
@@ -602,7 +879,6 @@ class AdminReportQueryService
             );
 
             $row['detail_url'] = route('admin.laporan.show', $row['id']);
-            $row['print_url'] = route('admin.laporan.print', $row['id']);
             $row['export_url'] = route('admin.laporan.exportHarian', $row['id']);
 
             $data[] = $row;
@@ -877,6 +1153,7 @@ class AdminReportQueryService
             $hasTransaction = ($totalBeli > 0.0 || $totalJual > 0.0 || $jumlahNota > 0);
 
             $row = [
+                'store_id' => (int) ($storeMeta['id'] ?? 0),
                 'kode_toko' => $kodeToko,
                 'kode_toko_str' => $storeMeta['kode_toko_str'],
                 'store_call' => $storeMeta['store_call'],
@@ -1379,7 +1656,10 @@ class AdminReportQueryService
             ->whereIn('laporan_harian.kode_toko', $storeCodes);
 
         $status = $filters['status'] ?? 'all';
-        if ($status === 'closed') {
+        if ($status === 'completed') {
+            $query->where('laporan_harian.status', 'closed')
+                ->whereNotNull('laporan_harian.hq_approved_at');
+        } elseif ($status === 'closed') {
             $query->where('laporan_harian.status', 'closed');
         } elseif ($status === 'open') {
             $query->where('laporan_harian.status', '!=', 'closed');
@@ -1435,6 +1715,7 @@ class AdminReportQueryService
             ->leftJoinSub($jualSub, 'jual_agg', 'jual_agg.laporan_harian_id', '=', 'laporan_harian.id')
             ->whereBetween('laporan_harian.tanggal', [$filters['start_date'], $filters['end_date']])
             ->whereIn('laporan_harian.kode_toko', $storeCodes)
+            ->when(($filters['status'] ?? 'all') === 'completed', fn ($q) => $q->where('laporan_harian.status', 'closed')->whereNotNull('laporan_harian.hq_approved_at'))
             ->when(($filters['status'] ?? 'all') === 'closed', fn ($q) => $q->where('laporan_harian.status', 'closed'))
             ->when(($filters['status'] ?? 'all') === 'open', fn ($q) => $q->where('laporan_harian.status', '!=', 'closed'))
             ->when($search !== '', function ($q) use ($search, $matchingSearchStoreCodes): void {
@@ -1626,6 +1907,8 @@ class AdminReportQueryService
             'saldo_akhir' => $ringkasan['saldo_akhir'],
             'jumlah_nota' => $jumlahNota,
             'status' => $lap->isClosed() ? 'closed' : 'open',
+            'is_hq_approved' => $lap->isHqApproved(),
+            'status_label' => $lap->isHqApproved() ? 'Laporan Selesai' : ($lap->isClosed() ? 'Tutup Laporan' : 'Open'),
             'closed_at' => $lap->closed_at,
             'closed_by_name' => $lap->closed_by_name,
             'kasir_verified_name' => $lap->kasir_verified_name,

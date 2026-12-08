@@ -11,7 +11,7 @@ class AdminReportFilterRequest extends FormRequest
 {
     public const ALLOWED_PERIODES = ['bulanan', 'harian', 'rentang'];
 
-    public const ALLOWED_STATUSES = ['all', 'open', 'closed'];
+    public const ALLOWED_STATUSES = ['all', 'open', 'closed', 'completed'];
 
     public const ALLOWED_SORTS = [
         'tanggal',

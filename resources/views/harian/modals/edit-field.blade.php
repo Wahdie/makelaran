@@ -17,8 +17,9 @@
                 </label>
                 <input type="text" inputmode="numeric" autocomplete="off" id="edit_field_value" placeholder="0"
                        onfocus="this.select()"
-                       oninput="formatCurrencyInput(this, this.dataset.allowNegative === 'true')"
+                       oninput="handleEditFieldInput(this)"
                        class="w-full border border-gray-300 rounded-md px-3 py-1.5 text-base font-semibold text-gray-900 focus:ring-1 focus:ring-[#0F6E56] tabular-nums">
+                <p id="edit_field_hint" class="hidden mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400"></p>
             </div>
 
             <div class="flex items-center justify-end space-x-2 pt-2 border-t border-gray-100">

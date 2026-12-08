@@ -8,7 +8,6 @@
                 <p id="detail_tanggal" class="text-xs text-gray-400 mt-0.5">-</p>
             </div>
             <div class="flex items-center space-x-2">
-                <div id="detail_status_badge"></div>
                 <button type="button" onclick="closeDetailNota()" class="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition cursor-pointer text-sm font-bold" title="Tutup">✕</button>
             </div>
         </div>
@@ -60,7 +59,7 @@
                 </table>
             </div>
 
-            <div class="flex justify-end pt-2 border-t border-gray-100">
+            <div class="flex items-center justify-end pt-2 border-t border-gray-100">
                 <button type="button" onclick="closeDetailNota()"
                         class="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">
                     Tutup

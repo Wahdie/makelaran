@@ -12,6 +12,7 @@
     $kpi = $summary['kpi'];
     $todayCounts = $todayClosing['counts'];
     $todayFormatted = \Carbon\Carbon::parse($todayClosing['tanggal_pantau'])->format('d/m/Y');
+    $bulanParam = \Carbon\Carbon::parse($filters['start_date'])->format('Y-m');
     $tutupBukuLinkParams = array_filter([
         'tanggal_pantau' => $todayClosing['tanggal_pantau'],
         'areas' => ! empty($filters['areas']) ? $filters['areas'] : null,
@@ -102,7 +103,7 @@
                         Akumulasi seluruh toko sesuai filter periode {{ $filters['periode_label'] }}
                     </p>
                 </div>
-                <a href="{{ route('admin.laporan.index', $filters['query_params']) }}"
+                <a href="{{ route('admin.laporan.index', ['bulan' => $bulanParam]) }}"
                    class="text-xs font-medium text-[#0F6E56] transition-colors hover:underline dark:text-emerald-400">
                     Buka laporan harian &rarr;
                 </a>
@@ -117,7 +118,7 @@
             <div>
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                        Status tutup buku hari ini
+                        Status tutup laporan hari ini
                     </h2>
                     <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $todayFormatted }}</span>
                 </div>
@@ -130,7 +131,7 @@
                        class="flex items-center justify-between px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-white/4">
                         <span class="inline-flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                             <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                            Belum tutup buku
+                            Belum tutup laporan
                         </span>
                         <span class="font-mono text-sm font-semibold text-amber-700 tabular-nums dark:text-amber-400">
                             {{ number_format($todayCounts['open'], 0, ',', '.') }}
@@ -152,7 +153,7 @@
                        class="flex items-center justify-between px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-white/4">
                         <span class="inline-flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
-                            Sudah tutup buku
+                            Sudah tutup laporan
                         </span>
                         <span class="font-mono text-sm font-semibold text-[#0F6E56] tabular-nums dark:text-emerald-400">
                             {{ number_format($todayCounts['closed'], 0, ',', '.') }}
@@ -164,7 +165,7 @@
             <div class="mt-5 pt-4 border-t border-zinc-200/70 dark:border-white/8">
                 <a href="{{ route('admin.tutup-buku.index', $tutupBukuLinkParams) }}"
                    class="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#0F6E56] px-4 text-xs font-medium text-white transition-colors hover:bg-[#085041]">
-                    Buka monitoring tutup buku
+                    Buka monitoring tutup laporan
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
                     </svg>
@@ -230,7 +231,13 @@
                                 {{ $row['hari_aktif'] }}
                             </td>
                             <td class="px-4 py-3 text-center">
-                                <a href="{{ route('admin.laporan.index', array_merge($filters['query_params'], ['stores' => [$row['kode_toko']]])) }}"
+                                @php
+                                    $rankStoreId = (int) ($row['store_id'] ?? 0);
+                                    $rankStoreUrl = $rankStoreId > 0
+                                        ? route('admin.laporan.toko', ['storeId' => $rankStoreId, 'bulan' => $bulanParam])
+                                        : route('admin.laporan.index', ['bulan' => $bulanParam]);
+                                @endphp
+                                <a href="{{ $rankStoreUrl }}"
                                    title="Lihat laporan harian toko ini"
                                    class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 text-zinc-600 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] dark:border-white/10 dark:text-zinc-400 dark:hover:border-emerald-500 dark:hover:text-emerald-400">
                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">

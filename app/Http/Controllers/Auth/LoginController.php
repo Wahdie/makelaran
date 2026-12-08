@@ -30,7 +30,12 @@ class LoginController extends Controller
         }
 
         if (Auth::guard('admin')->check()) {
-            return redirect()->route('admin.dashboard');
+            $adminUser = Auth::guard('admin')->user();
+            $homeRoute = $adminUser instanceof AdminUser
+                ? $this->adminAccess->defaultHomeRoute($adminUser)
+                : 'admin.dashboard';
+
+            return redirect()->route($homeRoute);
         }
 
         return view('auth.login');
@@ -81,9 +86,9 @@ class LoginController extends Controller
             ])->onlyInput('username');
         }
 
-        // 3. Cek login akun individu admin (guard `admin` -> db_wamb.user + role->link_role->link)
+        // 3. Cek login akun individu admin (guard `admin` -> db_wamb.user aktif + role->link_role->link)
         try {
-            $adminUser = AdminUser::where('nip', $identifier)->first();
+            $adminUser = AdminUser::active()->where('nip', $identifier)->first();
         } catch (\Throwable $e) {
             Log::error('Gagal membaca data admin dari db_wamb saat login', [
                 'identifier' => $identifier,
@@ -101,11 +106,11 @@ class LoginController extends Controller
             && $adminUser->isActive()
             && LegacyPasswordVerifier::verify($password, $adminUser->getAuthPassword())
         ) {
-            // Password benar & akun aktif -> cek izin akses Dashboard Admin (fresh dari DB)
-            if (! $this->adminAccess->hasAccess($adminUser, true)) {
+            // Password benar & akun aktif -> cek izin akses Super Admin / Area Manager (fresh dari DB)
+            if (! $this->adminAccess->hasAnyPanelAccess($adminUser, true)) {
                 RateLimiter::hit($throttleKey, 300);
 
-                Log::warning('Login admin ditolak: user tidak memiliki role/link makelaran_admin', [
+                Log::warning('Login admin ditolak: user tidak memiliki role/link super admin maupun area manager', [
                     'user_id' => $adminUser->id,
                     'nip' => $adminUser->nip,
                     'ip' => $request->ip(),
@@ -141,7 +146,9 @@ class LoginController extends Controller
                 metadata: ['via' => 'unified_login']
             );
 
-            return redirect()->intended(route('admin.dashboard'))
+            $homeRoute = $this->adminAccess->defaultHomeRoute($adminUser);
+
+            return redirect()->intended(route($homeRoute))
                 ->with('success', 'Selamat datang, '.$adminUser->nama);
         }
 

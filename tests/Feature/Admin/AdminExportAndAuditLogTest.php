@@ -46,6 +46,8 @@ class AdminExportAndAuditLogTest extends TestCase
 
         $mock = Mockery::mock(AdminAccessService::class);
         $mock->shouldReceive('hasAccess')->andReturn(true);
+        $mock->shouldReceive('isSuperAdmin')->andReturn(true);
+        $mock->shouldReceive('isAreaManager')->andReturn(false);
         $mock->shouldReceive('clearCache')->andReturnNull();
         $this->app->instance(AdminAccessService::class, $mock);
 
@@ -116,7 +118,6 @@ class AdminExportAndAuditLogTest extends TestCase
             'nota_penjualan_id' => $nota->id,
             'nama_barang' => 'Cat Ekspor Uji',
             'qty' => 1,
-            'satuan' => 'pail',
             'harga_satuan' => 200_000,
             'total' => 200_000,
         ]);
@@ -252,7 +253,7 @@ class AdminExportAndAuditLogTest extends TestCase
         }
 
         RateLimiter::clear('admin_login:'.strtolower((string) $user->nip));
-        config(['makelaran.admin_access_link' => $row->link_name]);
+        config(['makelaran.super_admin_link' => $row->link_name]);
 
         $this->post(route('login'), [
             'username' => $user->nip,
@@ -315,7 +316,6 @@ class AdminExportAndAuditLogTest extends TestCase
             'nota_penjualan_id' => $nota->id,
             'nama_barang' => 'Cat Full Kalender',
             'qty' => 2,
-            'satuan' => 'kaleng',
             'harga_satuan' => 125_000,
             'total' => 250_000,
         ]);

@@ -49,9 +49,9 @@ class AdminDetailItemPenjualanSheet implements FromArray, ShouldAutoSize, WithSt
                 'Kode Toko',
                 'Toko',
                 'Kode Nota',
+                'Kode Barang',
                 'Nama Barang',
                 'Qty',
-                'Satuan',
                 'Harga Satuan (Rp)',
                 'Total (Rp)',
             ],
@@ -80,9 +80,9 @@ class AdminDetailItemPenjualanSheet implements FromArray, ShouldAutoSize, WithSt
                     $kodeToko,
                     $storeMeta['store_call'] ?? ('Toko '.$kodeToko),
                     $nota?->kode_nota ?? '-',
+                    $item->kode_barang ?: '-',
                     $item->nama_barang,
                     (float) $item->qty,
-                    $item->satuan ?: '',
                     (float) $item->harga_satuan,
                     $subtotal,
                 ];
@@ -128,7 +128,8 @@ class AdminDetailItemPenjualanSheet implements FromArray, ShouldAutoSize, WithSt
             $sheet->getStyle("I6:J{$lastRow}")->getNumberFormat()->setFormatCode('#,##0');
             $sheet->getStyle("A6:A{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("C6:C{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle("G6:H{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("F6:F{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("H6:H{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
             $sheet->getStyle("A{$lastRow}:J{$lastRow}")->applyFromArray([
                 'font' => ['bold' => true, 'color' => ['argb' => 'FF085041']],

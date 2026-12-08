@@ -26,7 +26,7 @@ class TutupBukuController extends Controller
         $monitoring = $this->queryService->getClosingMonitoring($filters);
 
         return view('admin.tutup-buku.index', [
-            'title' => 'Monitoring Tutup Buku',
+            'title' => 'Monitoring Tutup Laporan',
             'filters' => $filters,
             'areas' => $this->storeAreaService->getActiveAreas(),
             'allStores' => $this->storeAreaService->getActiveRetailStores(),
@@ -78,10 +78,11 @@ class TutupBukuController extends Controller
             0 => 'nama_area',
             1 => 'store_call',
             2 => 'status',
-            3 => 'total_penjualan',
-            4 => 'total_pembelian',
-            5 => 'saldo_akhir',
-            6 => 'closed_by_name',
+            3 => 'tanggal_belum_tutup',
+            4 => 'total_penjualan',
+            5 => 'total_pembelian',
+            6 => 'saldo_akhir',
+            7 => 'closed_by_name',
         ];
         $sortKey = $sortMap[$orderColIdx] ?? 'status';
         $statusPriority = ['open' => 0, 'belum_ada_laporan' => 1, 'closed' => 2];
@@ -89,6 +90,10 @@ class TutupBukuController extends Controller
         usort($allRows, function (array $a, array $b) use ($sortKey, $orderDir, $statusPriority): int {
             if ($sortKey === 'status') {
                 $cmp = ($statusPriority[$a['status']] ?? 9) <=> ($statusPriority[$b['status']] ?? 9);
+            } elseif ($sortKey === 'tanggal_belum_tutup') {
+                $va = $a['tanggal_belum_tutup'] ?? '9999-12-31';
+                $vb = $b['tanggal_belum_tutup'] ?? '9999-12-31';
+                $cmp = strcmp($va, $vb);
             } elseif (in_array($sortKey, ['total_penjualan', 'total_pembelian', 'saldo_akhir'], true)) {
                 $va = $a[$sortKey] ?? -INF;
                 $vb = $b[$sortKey] ?? -INF;
@@ -113,6 +118,11 @@ class TutupBukuController extends Controller
                 'nama_area' => $row['nama_area'],
                 'status' => $row['status'],
                 'status_label' => $row['status_label'],
+                'tanggal_belum_tutup' => $row['tanggal_belum_tutup'] ?? null,
+                'tanggal_belum_tutup_formatted' => $row['tanggal_belum_tutup_formatted'] ?? '-',
+                'unclosed_days_count' => (int) ($row['unclosed_days_count'] ?? 0),
+                'unclosed_dates' => $row['unclosed_dates'] ?? [],
+                'toko_url' => $row['toko_url'] ?? null,
                 'total_penjualan' => $row['total_penjualan'],
                 'total_pembelian' => $row['total_pembelian'],
                 'saldo_akhir' => $row['saldo_akhir'],

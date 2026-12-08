@@ -9,37 +9,31 @@ use App\Models\NotaPenjualan;
 use App\Models\Pembelian;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class PrintAndExportTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** @var array<int, string> */
+    protected array $connectionsToTransact = ['db_makelaran'];
+
     protected function getTestUser(): ?User
     {
         return User::first();
     }
 
-    public function test_print_view_returns_receipt_layout_and_correct_sections(): void
+    public function test_daily_print_route_is_removed_and_returns_404(): void
     {
         $user = $this->getTestUser();
         if (! $user) {
             $this->markTestSkipped('No user found.');
         }
 
-        $tanggal = '2026-11-25';
-
-        // Pastikan ada record laporan harian
-        $laporan = LaporanHarian::firstOrCreate(
-            ['tanggal' => $tanggal, 'kode_toko' => $user->kode_toko],
-            [
-                'saldo_awal' => 1500000,
-                'pinjam_modal_kasir' => 50000,
-                'tambahan_modal' => 100000,
-                'setor_laba_mkl' => 0,
-                'setor_modal_mkl' => 0,
-                'pembulatan' => 0,
-                'user_id' => $user->id,
-            ]
-        );
+        // A5: Route cetak harian (/harian/print) telah dihapus
+        $this->assertFalse(Route::has('harian.print'));
 
         $response = $this->actingAs($user, 'makelaran')
             ->withSession([
@@ -47,40 +41,17 @@ class PrintAndExportTest extends TestCase
                 'nama_toko' => $user->nama_toko,
                 'kode_toko_str' => $user->kode_toko_str,
             ])
-            ->get(route('harian.print', ['tanggal' => $tanggal]));
+            ->get('/harian/print?tanggal=2026-11-25');
 
-        $response->assertStatus(200);
-
-        // Header struk
-        $response->assertSee('LAPORAN MAKELARAN HARIAN');
-        $response->assertSee('Courier New');
-
-        // Section-section nota kasir
-        $response->assertSee('MODAL AWAL');
-        $response->assertSee('Saldo awal');
-        $response->assertSee('PEMBELIAN');
-        $response->assertSee('Total pembelian');
-        $response->assertSee('PENJUALAN');
-        $response->assertSee('Total penjualan');
-        $response->assertSee('RINGKASAN KEUANGAN');
-        $response->assertSee('Laba penjualan');
-        $response->assertSee('Rugi penjualan');
-
-        // Saldo akhir box
-        $response->assertSee('SALDO AKHIR LAPORAN HARIAN');
-        $response->assertSee('Dicetak otomatis oleh sistem');
-        $response->assertSee('Warna Abadi');
-
-        // Script auto-print
-        $response->assertSee('window.print()', false);
-
-        // Format angka Indonesia
-        $response->assertSee('Rp ');
+        $response->assertStatus(404);
     }
 
-    public function test_print_requires_authentication(): void
+    public function test_riwayat_print_and_barcode_routes_remain_available(): void
     {
-        $response = $this->get(route('harian.print', ['tanggal' => '2026-11-25']));
+        $this->assertTrue(Route::has('riwayat.print'));
+        $this->assertTrue(Route::has('harian.printBarcode'));
+
+        $response = $this->get(route('riwayat.print', ['bulan' => 11, 'tahun' => 2026]));
         $response->assertRedirect(route('login'));
     }
 
@@ -191,7 +162,6 @@ class PrintAndExportTest extends TestCase
             'nota_penjualan_id' => $notaA->id,
             'nama_barang' => 'BARANG_TOKO_A',
             'qty' => 2,
-            'satuan' => 'Pcs',
             'harga_satuan' => 150000,
             'total' => 300000,
         ]);
@@ -218,7 +188,6 @@ class PrintAndExportTest extends TestCase
             'nota_penjualan_id' => $notaB->id,
             'nama_barang' => 'BARANG_TOKO_B_SECRET',
             'qty' => 1,
-            'satuan' => 'Pcs',
             'harga_satuan' => 999999,
             'total' => 999999,
         ]);
@@ -247,9 +216,11 @@ class PrintAndExportTest extends TestCase
         $this->assertContains($notaA->kode_nota, $notasInExport);
         $this->assertNotContains('NOTA-TOKO-B-SECRET', $notasInExport);
 
-        // Sheet 5: Item Toko A tidak boleh memuat BARANG_TOKO_B_SECRET
+        // Sheet 5: Item Toko A tidak boleh memuat BARANG_TOKO_B_SECRET (kolom 2 = Kode Barang, kolom 3 = Nama Barang)
         $itemData = $sheets[4]->array();
-        $itemsInExport = array_column(array_slice($itemData, 5, -1), 2);
+        $this->assertEquals('Kode Barang', $itemData[4][2]);
+        $this->assertEquals('Nama Barang', $itemData[4][3]);
+        $itemsInExport = array_column(array_slice($itemData, 5, -1), 3);
         $this->assertContains('BARANG_TOKO_A', $itemsInExport);
         $this->assertNotContains('BARANG_TOKO_B_SECRET', $itemsInExport);
 

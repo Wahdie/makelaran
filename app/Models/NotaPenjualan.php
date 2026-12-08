@@ -24,6 +24,7 @@ class NotaPenjualan extends Model
         'kepala_toko',
         'bayar_nominal',
         'kembalian',
+        'print_count',
         'approved_by',
         'approved_at',
     ];
@@ -32,6 +33,7 @@ class NotaPenjualan extends Model
         'approved_at' => 'datetime',
         'bayar_nominal' => 'float',
         'kembalian' => 'float',
+        'print_count' => 'integer',
     ];
 
     public function isApproved(): bool

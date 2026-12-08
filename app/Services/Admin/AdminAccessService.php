@@ -10,16 +10,77 @@ class AdminAccessService
 {
     /**
      * Cek apakah user memiliki izin akses Dashboard Admin Makelaran
-     * melalui rantai: (role_detail ATAU user.role_id) -> role -> link_role -> link.
+     * (khusus Super Admin HO melalui link `makelaran_super_admin`).
      */
     public function hasAccess(AdminUser $user, bool $fresh = false): bool
+    {
+        return $this->isSuperAdmin($user, $fresh);
+    }
+
+    /**
+     * Cek apakah user memiliki kapabilitas Super Admin (Akunting HO: `makelaran_super_admin`).
+     */
+    public function isSuperAdmin(AdminUser $user, bool $fresh = false): bool
     {
         if (! $user->isActive()) {
             return false;
         }
 
-        $linkName = (string) config('makelaran.admin_access_link', 'makelaran_admin');
+        $linkName = (string) config('makelaran.super_admin_link', 'makelaran_super_admin');
         if ($linkName === '') {
+            return false;
+        }
+
+        return $this->hasLinkCapability($user, $linkName, $fresh);
+    }
+
+    /**
+     * Cek apakah user memiliki kapabilitas Area Manager (`makelaran_area_manager`).
+     */
+    public function isAreaManager(AdminUser $user, bool $fresh = false): bool
+    {
+        if (! $user->isActive()) {
+            return false;
+        }
+
+        $linkName = (string) config('makelaran.area_manager_link', 'makelaran_area_manager');
+        if ($linkName === '') {
+            return false;
+        }
+
+        return $this->hasLinkCapability($user, $linkName, $fresh);
+    }
+
+    /**
+     * Cek apakah user memiliki salah satu kapabilitas panel `/admin` (Super Admin atau Area Manager).
+     */
+    public function hasAnyPanelAccess(AdminUser $user, bool $fresh = false): bool
+    {
+        return $this->isSuperAdmin($user, $fresh) || $this->isAreaManager($user, $fresh);
+    }
+
+    /**
+     * Tentukan route beranda default setelah login guard `admin`.
+     */
+    public function defaultHomeRoute(AdminUser $user): string
+    {
+        if ($this->isSuperAdmin($user)) {
+            return 'admin.dashboard';
+        }
+
+        if ($this->isAreaManager($user)) {
+            return 'admin.setoran.index';
+        }
+
+        return 'login';
+    }
+
+    /**
+     * Cek apakah user memiliki link penanda tertentu di db_wamb (dengan cache TTL <= 300s).
+     */
+    public function hasLinkCapability(AdminUser $user, string $linkName, bool $fresh = false): bool
+    {
+        if (! $user->isActive() || $linkName === '') {
             return false;
         }
 
@@ -39,12 +100,18 @@ class AdminAccessService
     }
 
     /**
-     * Hapus cache izin akses untuk user tertentu.
+     * Hapus cache izin akses seluruh kapabilitas untuk user tertentu.
      */
     public function clearCache(int $userId): void
     {
-        $linkName = (string) config('makelaran.admin_access_link', 'makelaran_admin');
-        Cache::forget($this->cacheKey($userId, $linkName));
+        $links = array_unique(array_filter([
+            (string) config('makelaran.super_admin_link', 'makelaran_super_admin'),
+            (string) config('makelaran.area_manager_link', 'makelaran_area_manager'),
+        ]));
+
+        foreach ($links as $linkName) {
+            Cache::forget($this->cacheKey($userId, $linkName));
+        }
     }
 
     /**

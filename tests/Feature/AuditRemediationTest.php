@@ -9,6 +9,7 @@ use App\Services\DocumentSecurityService;
 use App\Services\LaporanSyncService;
 use App\Services\SupervisorAuthService;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,6 +18,11 @@ use Tests\TestCase;
 
 class AuditRemediationTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** @var array<int, string> */
+    protected array $connectionsToTransact = ['db_makelaran'];
+
     protected function getTestUser(): ?User
     {
         return User::first();
@@ -70,11 +76,16 @@ class AuditRemediationTest extends TestCase
         $fakeFile = UploadedFile::fake()->create('nota_beli.jpg', 150, 'image/jpeg');
         $storedPath = $fakeFile->store('pembelian/test/2026/11', $disk);
 
+        $today = now()->format('Y-m-d');
+        LaporanHarian::where('kode_toko', $user->kode_toko)
+            ->where('tanggal', '<', $today)
+            ->update(['status' => 'closed']);
+
         $laporan = LaporanHarian::updateOrCreate(
-            ['tanggal' => '2026-11-21', 'kode_toko' => $user->kode_toko],
+            ['tanggal' => $today, 'kode_toko' => $user->kode_toko],
             ['saldo_awal' => 0, 'status' => 'open']
         );
-        $laporan->update(['status' => 'open']);
+        $laporan->update(['status' => 'open', 'hq_approved_at' => null]);
 
         $pembelian = Pembelian::create([
             'laporan_harian_id' => $laporan->id,
@@ -115,11 +126,16 @@ class AuditRemediationTest extends TestCase
         $disk = config('filesystems.attachment_disk', 'local');
         Storage::fake($disk);
 
+        $today = now()->format('Y-m-d');
+        LaporanHarian::where('kode_toko', $user->kode_toko)
+            ->where('tanggal', '<', $today)
+            ->update(['status' => 'closed']);
+
         $laporan = LaporanHarian::updateOrCreate(
-            ['tanggal' => '2026-11-22', 'kode_toko' => $user->kode_toko],
+            ['tanggal' => $today, 'kode_toko' => $user->kode_toko],
             ['saldo_awal' => 0, 'status' => 'open']
         );
-        $laporan->update(['status' => 'open']);
+        $laporan->update(['status' => 'open', 'hq_approved_at' => null]);
 
         // Kita upload file tapi dengan laporan_harian_id yang valid, lalu mock event creating untuk melempar error
         Pembelian::saving(function ($model) {

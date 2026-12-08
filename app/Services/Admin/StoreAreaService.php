@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class StoreAreaService
 {
-    public const CACHE_KEY = 'admin:store_area:catalog:v1';
+    public const CACHE_KEY = 'admin:store_area:catalog:v2';
 
     /**
      * Ambil seluruh katalog (areas & stores) dari cache singkat (default <= 5 menit).
@@ -69,6 +69,64 @@ class StoreAreaService
     public function getStoresMap(): array
     {
         return $this->getCatalog()['stores_map'];
+    }
+
+    /**
+     * Cari metadata Area aktif berdasarkan db_wamb.area.id.
+     *
+     * @return array{id: int, kode_area: string, nama_area: string, wilayah: string, store_count: int}|null
+     */
+    public function getAreaById(int $areaId): ?array
+    {
+        return $this->getActiveAreas()->firstWhere('id', $areaId);
+    }
+
+    /**
+     * Daftar toko ritel aktif pada satu Area berdasarkan db_wamb.area.id.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function getStoresByAreaId(int $areaId): Collection
+    {
+        $area = $this->getAreaById($areaId);
+        if (! $area) {
+            return collect();
+        }
+
+        return $this->getStoresByArea($area['kode_area']);
+    }
+
+    /**
+     * Cari metadata toko berdasarkan db_wamb.store.id (fallback 1 query read-only bila toko historis).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getStoreById(int $storeId): ?array
+    {
+        $found = $this->getActiveRetailStores()->firstWhere('id', $storeId);
+        if ($found) {
+            return $found;
+        }
+
+        $row = DB::connection('db_wamb')
+            ->table('store')
+            ->leftJoin('area', 'store.kdarea', '=', 'area.kode_area')
+            ->where('store.id', $storeId)
+            ->first([
+                'store.id as store_id',
+                'store.kode_toko',
+                'store.kode_toko_str',
+                'store.nama_toko',
+                'store.store_call',
+                'store.kdarea',
+                'store.area as area_fallback',
+                'area.id as area_id',
+                'area.kode_area',
+                'area.nama_area',
+                'area.wilayah',
+            ]);
+
+        return $row ? $this->formatStoreRow($row) : null;
     }
 
     /**
@@ -211,6 +269,8 @@ class StoreAreaService
         $extraMap = $this->getStoresMapForCodes([$kodeToko]);
 
         return $extraMap[$kodeToko] ?? [
+            'id' => 0,
+            'area_id' => 0,
             'kode_toko' => $kodeToko,
             'kode_toko_str' => $kodeToko,
             'nama_toko' => 'Toko '.$kodeToko,
@@ -245,12 +305,14 @@ class StoreAreaService
             ->leftJoin('area', 'store.kdarea', '=', 'area.kode_area')
             ->whereIn('store.kode_toko', $missing)
             ->get([
+                'store.id as store_id',
                 'store.kode_toko',
                 'store.kode_toko_str',
                 'store.nama_toko',
                 'store.store_call',
                 'store.kdarea',
                 'store.area as area_fallback',
+                'area.id as area_id',
                 'area.kode_area',
                 'area.nama_area',
                 'area.wilayah',
@@ -293,12 +355,14 @@ class StoreAreaService
             ->orderBy('store.store_call')
             ->orderBy('store.nama_toko')
             ->get([
+                'store.id as store_id',
                 'store.kode_toko',
                 'store.kode_toko_str',
                 'store.nama_toko',
                 'store.store_call',
                 'store.kdarea',
                 'store.area as area_fallback',
+                'area.id as area_id',
                 'area.kode_area',
                 'area.nama_area',
                 'area.wilayah',
@@ -327,6 +391,7 @@ class StoreAreaService
             ->orderByRaw('COALESCE(urutan, 255) ASC')
             ->orderBy('nama_area')
             ->get([
+                'id',
                 'kode_area',
                 'nama_area',
                 'wilayah',
@@ -342,6 +407,7 @@ class StoreAreaService
             }
 
             $areas[] = [
+                'id' => (int) $row->id,
                 'kode_area' => $kodeArea,
                 'nama_area' => trim((string) $row->nama_area),
                 'wilayah' => trim((string) ($row->wilayah ?? '')),
@@ -359,7 +425,7 @@ class StoreAreaService
     /**
      * Normalisasi baris store hasil query db_wamb.
      *
-     * @return array{kode_toko: string, kode_toko_str: string, nama_toko: string, store_call: string, kode_area: string, nama_area: string, wilayah: string}
+     * @return array{id: int, area_id: int, kode_toko: string, kode_toko_str: string, nama_toko: string, store_call: string, kode_area: string, nama_area: string, wilayah: string}
      */
     protected function formatStoreRow(object $row): array
     {
@@ -370,6 +436,8 @@ class StoreAreaService
         $namaArea = trim((string) ($row->nama_area ?? $row->area_fallback ?? 'Tanpa Area'));
 
         return [
+            'id' => (int) ($row->store_id ?? $row->id ?? 0),
+            'area_id' => (int) ($row->area_id ?? 0),
             'kode_toko' => $kodeToko,
             'kode_toko_str' => trim((string) ($row->kode_toko_str ?? '')),
             'nama_toko' => $namaToko,

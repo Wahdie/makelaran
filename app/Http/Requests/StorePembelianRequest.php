@@ -43,7 +43,7 @@ class StorePembelianRequest extends FormRequest
                 $laporan = LaporanHarian::find($this->input('laporan_harian_id'));
                 if ($laporan && $laporan->isClosed()) {
                     throw ValidationException::withMessages([
-                        'laporan_harian_id' => 'Laporan harian tanggal ini sudah Tutup Buku. Tidak dapat menambah pembelian.',
+                        'laporan_harian_id' => 'Laporan harian tanggal ini sudah Tutup Laporan. Tidak dapat menambah pembelian.',
                     ]);
                 }
             }

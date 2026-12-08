@@ -7,6 +7,7 @@ use App\Services\Admin\AdminAccessService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureAdminAccess
@@ -24,6 +25,18 @@ class EnsureAdminAccess
         $admin = Auth::guard('admin')->user();
 
         if (! $admin instanceof AdminUser || ! $this->adminAccess->hasAccess($admin)) {
+            // Bila user aktif adalah Area Manager (tanpa izin makelaran_super_admin), jangan logout — cukup tolak 403
+            if ($admin instanceof AdminUser && $admin->isActive() && $this->adminAccess->isAreaManager($admin)) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses ditolak: akun Area Manager hanya dapat mengakses halaman Setoran Laba.',
+                    ], 403);
+                }
+
+                abort(403, 'Akses ditolak: akun Area Manager hanya dapat mengakses halaman Setoran Laba.');
+            }
+
             if ($admin instanceof AdminUser) {
                 $this->adminAccess->clearCache((int) $admin->id);
             }
@@ -42,6 +55,12 @@ class EnsureAdminAccess
             return redirect()->route('login')
                 ->withErrors(['username' => 'Akses Dashboard Admin tidak tersedia atau telah dicabut.']);
         }
+
+        View::share('adminNavCaps', [
+            'can_admin' => true,
+            'is_super_admin' => true,
+            'is_area_manager' => false,
+        ]);
 
         $response = $next($request);
 

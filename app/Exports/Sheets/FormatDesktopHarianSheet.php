@@ -223,9 +223,8 @@ class FormatDesktopHarianSheet implements FromArray, WithStrictNullComparison, W
                 foreach ($nota->items->values() as $idx => $item) {
                     $prefix = $idx < 26 ? chr(97 + $idx).'.' : ($idx + 1).'.';
                     $qtyStr = rtrim(rtrim(number_format((float) $item->qty, 2, ',', '.'), '0'), ',');
-                    $satuan = trim((string) ($item->satuan ?: 'unit'));
                     $hargaStr = number_format((float) $item->harga_satuan, 0, ',', '.');
-                    $itemLabel = "{$prefix} {$item->nama_barang} ({$qtyStr} {$satuan} x {$hargaStr})";
+                    $itemLabel = "{$prefix} {$item->display_nama} ({$qtyStr} x {$hargaStr})";
 
                     $this->itemDetailRows[] = $pushRow([$itemLabel, (float) $item->total], false, true, 12);
                 }

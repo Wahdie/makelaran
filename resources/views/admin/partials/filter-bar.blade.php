@@ -153,8 +153,9 @@
                 </label>
                 <select id="filterStatus" name="status" class="admin-select2-single">
                     <option value="all" @selected($selectedStatus === 'all')>Semua status</option>
-                    <option value="open" @selected($selectedStatus === 'open')>Belum tutup buku</option>
-                    <option value="closed" @selected($selectedStatus === 'closed')>Tutup buku</option>
+                    <option value="open" @selected($selectedStatus === 'open')>Belum tutup laporan</option>
+                    <option value="closed" @selected($selectedStatus === 'closed')>Tutup laporan</option>
+                    <option value="completed" @selected($selectedStatus === 'completed')>Laporan Selesai</option>
                 </select>
             </div>
         </div>

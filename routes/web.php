@@ -5,18 +5,20 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\RekapController;
+use App\Http\Controllers\Admin\ScannerController;
+use App\Http\Controllers\Admin\SetoranLabaController;
 use App\Http\Controllers\Admin\TutupBukuController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DetailItemController;
 use App\Http\Controllers\HarianController;
 use App\Http\Controllers\NotaController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\ProdukController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RiwayatController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
-Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1,login_submit');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth.makelaran'])->group(function () {
@@ -24,13 +26,16 @@ Route::middleware(['auth.makelaran'])->group(function () {
 
     // Tab Harian
     Route::get('/harian', [HarianController::class, 'index'])->name('harian.index');
-    Route::get('/harian/print', [HarianController::class, 'print'])->name('harian.print');
     Route::get('/harian/print-barcode', [HarianController::class, 'printBarcode'])->name('harian.printBarcode');
     Route::get('/harian/{tanggal}/detail', [HarianController::class, 'detail'])->name('harian.detail');
-    Route::post('/harian/field', [HarianController::class, 'updateField'])->middleware('throttle:60,1')->name('harian.field');
-    Route::post('/harian/{id}/verify-kasir', [HarianController::class, 'verifyKasir'])->middleware('throttle:20,1')->name('harian.verifyKasir');
-    Route::post('/harian/{id}/tutup-buku', [HarianController::class, 'tutupBuku'])->middleware('throttle:10,1')->name('harian.tutupBuku');
-    Route::post('/harian/{id}/buka-buku', [HarianController::class, 'bukaBuku'])->middleware('throttle:10,1')->name('harian.bukaBuku');
+    Route::post('/harian/field', [HarianController::class, 'updateField'])->middleware('throttle:60,1,harian_field')->name('harian.field');
+    Route::post('/harian/{id}/ajukan-ulang-setoran', [HarianController::class, 'ajukanUlangSetoran'])
+        ->whereNumber('id')
+        ->middleware('throttle:20,1,harian_ajukan_ulang_setoran')
+        ->name('harian.ajukanUlangSetoran');
+    Route::post('/harian/{id}/verify-kasir', [HarianController::class, 'verifyKasir'])->middleware('throttle:20,1,harian_verify_kasir')->name('harian.verifyKasir');
+    Route::post('/harian/{id}/tutup-buku', [HarianController::class, 'tutupBuku'])->middleware('throttle:10,1,harian_tutup_buku')->name('harian.tutupBuku');
+    Route::post('/harian/{id}/buka-buku', [HarianController::class, 'bukaBuku'])->middleware('throttle:10,1,harian_buka_buku')->name('harian.bukaBuku');
 
     // Pembelian
     Route::post('/pembelian', [PembelianController::class, 'store'])->name('pembelian.store');
@@ -39,8 +44,9 @@ Route::middleware(['auth.makelaran'])->group(function () {
 
     // Nota Penjualan
     Route::post('/nota', [NotaController::class, 'store'])->name('nota.store');
-    Route::get('/nota/{id}', [NotaController::class, 'show'])->name('nota.show');
-    Route::post('/nota/{id}/approve', [NotaController::class, 'approve'])->middleware('throttle:10,1')->name('nota.approve');
+    Route::get('/nota/{id}', [NotaController::class, 'show'])->whereNumber('id')->name('nota.show');
+    Route::post('/nota/{id}/print', [NotaController::class, 'print'])->whereNumber('id')->middleware('throttle:30,1,nota_print')->name('nota.print');
+    Route::post('/nota/{id}/approve', [NotaController::class, 'approve'])->whereNumber('id')->middleware('throttle:10,1,nota_approve')->name('nota.approve');
 
     // Produk autocomplete
     Route::get('/produk/search', [ProdukController::class, 'search'])->name('produk.search');
@@ -51,34 +57,29 @@ Route::middleware(['auth.makelaran'])->group(function () {
     Route::get('/riwayat/print', [RiwayatController::class, 'print'])->name('riwayat.print');
     Route::get('/riwayat/{tanggal}/export', [RiwayatController::class, 'exportHarian'])->name('riwayat.export');
 
-    // Profil
-    Route::get('/profil', [ProfileController::class, 'index'])->name('profil.index');
+    // Tab Detail Item Penjualan (A11)
+    Route::get('/detail-item', [DetailItemController::class, 'index'])->name('detail-item.index');
 });
 
-// Verifikasi Keaslian Dokumen Cetak (Akses Publik via Scan QR Code)
-Route::get('/verifikasi/laporan/{id}', [HarianController::class, 'verifikasiDokumen'])
-    ->middleware('throttle:60,1')
-    ->name('harian.verifikasi');
-
 // =========================================================================
-// DASHBOARD ADMIN (Accounting — Read-Only, Guard `admin` + RBAC db_wamb)
+// DASHBOARD ADMIN (Accounting — Guard `admin` + RBAC db_wamb)
 // =========================================================================
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AdminAuthController::class, 'login'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,admin_login_submit')
         ->name('login.submit');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
     Route::middleware(['auth.admin', 'admin.access'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
-        Route::get('/laporan/data', [LaporanController::class, 'data'])->name('laporan.data');
+        Route::get('/laporan/area/{areaId}', [LaporanController::class, 'area'])->whereNumber('areaId')->name('laporan.area');
+        Route::get('/laporan/toko/{storeId}', [LaporanController::class, 'toko'])->whereNumber('storeId')->name('laporan.toko');
         Route::get('/laporan/{id}', [LaporanController::class, 'show'])->whereNumber('id')->name('laporan.show');
-        Route::get('/laporan/{id}/print', [LaporanController::class, 'print'])->whereNumber('id')->name('laporan.print');
         Route::get('/laporan/{id}/export-harian', [LaporanController::class, 'exportHarian'])
             ->whereNumber('id')
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,admin_export_harian')
             ->name('laporan.exportHarian');
         Route::get('/pembelian/{id}/attachment', [LaporanController::class, 'attachment'])
             ->whereNumber('id')
@@ -87,10 +88,43 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/tutup-buku/data', [TutupBukuController::class, 'data'])->name('tutup-buku.data');
         Route::get('/rekap', [RekapController::class, 'index'])->name('rekap.index');
         Route::get('/export', [ExportController::class, 'export'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,admin_export')
             ->name('export');
         Route::get('/export/bulanan', [ExportController::class, 'exportBulanan'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,admin_export_bulanan')
             ->name('export.bulanan');
+    });
+
+    // Area Manager: Approval Setoran Laba (khusus `makelaran_area_manager`, Super Admin ditolak 403)
+    Route::middleware(['auth.admin', 'admin.capability:area_manager'])->group(function () {
+        Route::get('/setoran', [SetoranLabaController::class, 'index'])->name('setoran.index');
+        Route::post('/setoran/{laporanId}/approve', [SetoranLabaController::class, 'approve'])
+            ->whereNumber('laporanId')
+            ->middleware('throttle:20,1,admin_setoran_approve')
+            ->name('setoran.approve');
+        Route::post('/setoran/{laporanId}/reject', [SetoranLabaController::class, 'reject'])
+            ->whereNumber('laporanId')
+            ->middleware('throttle:20,1,admin_setoran_reject')
+            ->name('setoran.reject');
+    });
+
+    // Super Admin: Monitoring Setoran Laba lintas semua area (hanya baca) + Scanner Persetujuan HO + Pembatalan HO
+    Route::middleware(['auth.admin', 'admin.capability:super_admin'])->group(function () {
+        Route::get('/setoran/monitoring', [SetoranLabaController::class, 'monitoring'])->name('setoran.monitoring');
+        Route::get('/scanner', [ScannerController::class, 'index'])->name('scanner.index');
+        Route::post('/scanner/approve', [ScannerController::class, 'approve'])
+            ->middleware('throttle:30,1,hq_scanner')
+            ->name('scanner.approve');
+        Route::post('/laporan/{id}/revoke-hq', [ScannerController::class, 'revoke'])
+            ->whereNumber('id')
+            ->middleware('throttle:10,1,hq_revoke')
+            ->name('laporan.revokeHq');
+    });
+
+    // Unduh / lihat bukti setoran laba (Area Manager untuk areanya, Super Admin untuk semua area)
+    Route::middleware(['auth.admin', 'admin.capability:setoran_bukti'])->group(function () {
+        Route::get('/setoran/{laporanId}/bukti', [SetoranLabaController::class, 'bukti'])
+            ->whereNumber('laporanId')
+            ->name('setoran.bukti');
     });
 });

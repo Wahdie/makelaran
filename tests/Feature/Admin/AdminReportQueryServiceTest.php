@@ -85,7 +85,6 @@ class AdminReportQueryServiceTest extends TestCase
                 'nota_penjualan_id' => $nota->id,
                 'nama_barang' => 'Cat Tembok Uji',
                 'qty' => 2,
-                'satuan' => 'kaleng',
                 'harga_satuan' => $penjualanAktif / 2,
                 'total' => $penjualanAktif,
             ]);

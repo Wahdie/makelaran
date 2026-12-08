@@ -6,7 +6,9 @@ use App\Models\LaporanHarian;
 use App\Models\NotaPenjualan;
 use App\Models\Pembelian;
 use App\Models\User;
+use App\Services\StoreStaffAreaService;
 use App\Services\SupervisorAuthService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +16,11 @@ use Tests\TestCase;
 
 class SecurityHardeningTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** @var array<int, string> */
+    protected array $connectionsToTransact = ['db_makelaran'];
+
     protected function getTestUser(): ?User
     {
         return User::first();
@@ -118,11 +125,16 @@ class SecurityHardeningTest extends TestCase
             $this->markTestSkipped('No user found.');
         }
 
+        $today = now()->format('Y-m-d');
+        LaporanHarian::where('kode_toko', $user->kode_toko)
+            ->where('tanggal', '<', $today)
+            ->update(['status' => 'closed']);
+
         $laporan = LaporanHarian::firstOrCreate(
-            ['tanggal' => '2026-10-12', 'kode_toko' => $user->kode_toko],
+            ['tanggal' => $today, 'kode_toko' => $user->kode_toko],
             ['saldo_awal' => 100000, 'status' => 'open']
         );
-        $laporan->update(['status' => 'open']);
+        $laporan->update(['status' => 'open', 'hq_approved_at' => null]);
 
         $file = UploadedFile::fake()->create('nota_bukti.pdf', 100, 'application/pdf');
 
@@ -147,7 +159,6 @@ class SecurityHardeningTest extends TestCase
             Storage::disk('public')->assertMissing($pembelian->attachment_path);
         } finally {
             Pembelian::where('laporan_harian_id', $laporan->id)->delete();
-            $laporan->delete();
         }
     }
 
@@ -165,12 +176,18 @@ class SecurityHardeningTest extends TestCase
             'status' => 'open',
         ]);
 
-        // Coba create nota pada laporan toko lain -> harus 403
+        $staffData = app(StoreStaffAreaService::class)->getStaffForStore($user->kode_toko, $user->nip_kpltoko);
+        if (empty($staffData['kasir_names']) || empty($staffData['sales_names'])) {
+            $this->markTestSkipped('Data petugas area kecil tidak tersedia di db_wamb.');
+        }
+
+        // Coba create nota pada laporan toko lain -> harus 403 (lolos validasi petugas, ditolak IDOR controller)
         $createResponse = $this->actingAs($user, 'makelaran')
             ->withSession(['kode_toko' => $user->kode_toko, 'kode_toko_str' => 'TST'])
             ->postJson(route('nota.store'), [
                 'laporan_harian_id' => $laporanTokoLain->id,
-                'sales' => 'Sales Toko',
+                'kasir' => $staffData['kasir_names'][0],
+                'sales' => $staffData['sales_names'][0],
                 'items' => [
                     ['nama_barang' => 'Cat Tembok 5Kg', 'qty' => 1, 'harga_satuan' => 100000],
                 ],
@@ -215,23 +232,29 @@ class SecurityHardeningTest extends TestCase
             $this->markTestSkipped('No user found.');
         }
 
-        LaporanHarian::where('tanggal', '2026-10-14')
-            ->where('kode_toko', $user->kode_toko)
-            ->delete();
+        $today = now()->format('Y-m-d');
+        LaporanHarian::where('kode_toko', $user->kode_toko)
+            ->where('tanggal', '<', $today)
+            ->update(['status' => 'closed']);
 
-        $laporan = LaporanHarian::create([
-            'tanggal' => '2026-10-14',
-            'kode_toko' => $user->kode_toko,
-            'saldo_awal' => 100000,
-            'status' => 'open',
-        ]);
+        $laporan = LaporanHarian::firstOrCreate(
+            ['tanggal' => $today, 'kode_toko' => $user->kode_toko],
+            ['saldo_awal' => 100000, 'status' => 'open']
+        );
+        $laporan->update(['status' => 'open', 'hq_approved_at' => null]);
+
+        $staffData = app(StoreStaffAreaService::class)->getStaffForStore($user->kode_toko, $user->nip_kpltoko);
+        if (empty($staffData['kasir_names']) || empty($staffData['sales_names'])) {
+            $this->markTestSkipped('Data petugas area kecil tidak tersedia di db_wamb.');
+        }
 
         // Client sengaja mengirimkan kembalian salah / manipulasi
         $response = $this->actingAs($user, 'makelaran')
             ->withSession(['kode_toko' => $user->kode_toko, 'kode_toko_str' => 'TST'])
             ->postJson(route('nota.store'), [
                 'laporan_harian_id' => $laporan->id,
-                'sales' => 'Sales Toko',
+                'kasir' => $staffData['kasir_names'][0],
+                'sales' => $staffData['sales_names'][0],
                 'bayar_nominal' => 200000,
                 'kembalian' => 999999, // Manipulasi nilai kembalian
                 'items' => [
@@ -250,7 +273,6 @@ class SecurityHardeningTest extends TestCase
         // Cleanup
         $nota->items()->delete();
         $nota->delete();
-        $laporan->delete();
     }
 
     public function test_supervisor_auth_service_rejects_raw_hash_string(): void

@@ -26,9 +26,21 @@ class UpdateLaporanFieldRequest extends FormRequest
             'laporan_harian_id' => ['required', 'exists:db_makelaran.laporan_harian,id'],
             'pinjam_modal_kasir' => ['nullable', 'numeric', 'min:0'],
             'tambahan_modal' => ['nullable', 'numeric', 'min:0'],
-            'setor_laba_mkl' => ['nullable', 'numeric', 'min:0'],
+            'setor_laba_mkl' => ['nullable', 'integer'],
             'setor_modal_mkl' => ['nullable', 'numeric', 'min:0'],
-            'pembulatan' => ['nullable', 'numeric'],
+            'pembulatan' => ['nullable', 'integer', 'between:-99,99'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'setor_laba_mkl.integer' => 'Setor Laba Makelar harus berupa bilangan bulat (boleh negatif untuk koreksi).',
+            'pembulatan.integer' => 'Pembulatan harus berupa bilangan bulat antara -99 sampai 99.',
+            'pembulatan.between' => 'Pembulatan harus berada di antara -99 sampai 99.',
         ];
     }
 }

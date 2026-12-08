@@ -28,7 +28,12 @@ class AdminAuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::guard('admin')->check()) {
-            return redirect()->route('admin.dashboard');
+            $adminUser = Auth::guard('admin')->user();
+            $homeRoute = $adminUser instanceof AdminUser
+                ? $this->adminAccess->defaultHomeRoute($adminUser)
+                : 'admin.dashboard';
+
+            return redirect()->route($homeRoute);
         }
 
         return redirect()->route('login');
@@ -58,7 +63,7 @@ class AdminAuthController extends Controller
         }
 
         try {
-            $user = AdminUser::where('nip', $nip)->first();
+            $user = AdminUser::active()->where('nip', $nip)->first();
         } catch (\Throwable $e) {
             Log::error('Gagal membaca data admin dari db_wamb', [
                 'nip' => $nip,
@@ -86,11 +91,11 @@ class AdminAuthController extends Controller
                 ->onlyInput('nip');
         }
 
-        // Verifikasi izin akses Dashboard Admin (fresh dari DB saat login)
-        if (! $this->adminAccess->hasAccess($user, true)) {
+        // Verifikasi izin akses Super Admin / Area Manager (fresh dari DB saat login)
+        if (! $this->adminAccess->hasAnyPanelAccess($user, true)) {
             RateLimiter::hit($throttleKey, 300);
 
-            Log::warning('Admin login ditolak: user tidak memiliki role/link makelaran_admin', [
+            Log::warning('Admin login ditolak: user tidak memiliki role/link super admin maupun area manager', [
                 'user_id' => $user->id,
                 'nip' => $user->nip,
                 'ip' => $request->ip(),
@@ -127,7 +132,9 @@ class AdminAuthController extends Controller
             metadata: ['via' => 'admin_login']
         );
 
-        return redirect()->intended(route('admin.dashboard'))
+        $homeRoute = $this->adminAccess->defaultHomeRoute($user);
+
+        return redirect()->intended(route($homeRoute))
             ->with('success', 'Selamat datang, '.$user->nama);
     }
 

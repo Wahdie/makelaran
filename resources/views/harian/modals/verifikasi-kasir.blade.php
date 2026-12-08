@@ -7,7 +7,7 @@
                     1
                 </div>
                 <div>
-                    <h3 class="font-bold text-sm text-gray-900 dark:text-white">Verifikasi Kasir - Tutup Buku</h3>
+                    <h3 class="font-bold text-sm text-gray-900 dark:text-white">Verifikasi Kasir - Tutup Laporan</h3>
                     <p class="text-[11px] text-gray-500">Langkah 1 dari 2: Otentikasi Kasir yang Bertugas</p>
                 </div>
             </div>
@@ -15,8 +15,8 @@
         </div>
 
         <div class="p-5 space-y-4">
-            <p class="text-xs text-gray-600">
-                Sebelum persetujuan Kepala Toko / Deputy, kasir yang bertugas harus memasukkan NIP dan password untuk membuka daftar periksa (checklist) transaksi.
+            <p class="text-xs text-gray-600 dark:text-zinc-300">
+                Sebelum persetujuan Kepala Toko / Deputy, kasir yang bertugas (dari toko ini maupun kasir dalam area yang sama) harus memasukkan NIP dan password untuk membuka daftar periksa (checklist) transaksi.
             </p>
 
             <form autocomplete="off" onsubmit="submitVerifikasiKasir(); return false;" class="space-y-3">

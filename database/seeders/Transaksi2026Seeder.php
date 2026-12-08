@@ -23,7 +23,7 @@ class Transaksi2026Seeder extends Seeder
             throw new \RuntimeException('Transaksi2026Seeder tidak boleh dijalankan di environment production!');
         }
 
-        $this->command->info('Memulai seeding data transaksi 1 Januari s/d 30 November 2026...');
+        $this->command->info('Memulai seeding data transaksi 1 Januari s/d 7 Desember 2026...');
 
         // 1. Siapkan direktori penyimpanan bukti pembelian dan gambar sample
         $storageDir = storage_path('app/private/pembelian');
@@ -63,36 +63,52 @@ class Transaksi2026Seeder extends Seeder
 
         // 3. Master katalog produk cat/material realistis
         $catalog = [
-            ['name' => 'AQUAPROOF PUTIH 20KG', 'unit' => 'pail', 'buy' => 580000, 'sell' => 650000],
-            ['name' => 'AQUAPROOF ABU-ABU 4KG', 'unit' => 'galon', 'buy' => 135000, 'sell' => 155000],
-            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 4KG', 'unit' => 'galon', 'buy' => 140000, 'sell' => 165000],
-            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 20KG', 'unit' => 'pail', 'buy' => 640000, 'sell' => 720000],
-            ['name' => 'DULUX PENTALITE BRILLIANT WHITE 2.5LT', 'unit' => 'galon', 'buy' => 210000, 'sell' => 245000],
-            ['name' => 'DULUX CATYLAC PUTIH 25KG', 'unit' => 'pail', 'buy' => 560000, 'sell' => 635000],
-            ['name' => 'NIPPON WEATHERBOND BRILLIANT WHITE 20LT', 'unit' => 'pail', 'buy' => 1250000, 'sell' => 1420000],
-            ['name' => 'NIPPON VINILEX WHITE 1000 25KG', 'unit' => 'pail', 'buy' => 590000, 'sell' => 670000],
-            ['name' => 'AVIAN CAT KAYU & BESI HITAM 1LT', 'unit' => 'klg', 'buy' => 65000, 'sell' => 78000],
-            ['name' => 'AVIAN CAT KAYU & BESI PUTIH 1LT', 'unit' => 'klg', 'buy' => 65000, 'sell' => 78000],
-            ['name' => 'KUAS ROLL ACE OLDFIELDS 9 INCH', 'unit' => 'pcs', 'buy' => 38000, 'sell' => 45000],
-            ['name' => 'KUAS CAT ETERNA 633 3 INCH', 'unit' => 'pcs', 'buy' => 15000, 'sell' => 20000],
-            ['name' => 'THIN 3RING MERAH 1GLN', 'unit' => 'galon', 'buy' => 72000, 'sell' => 88000],
-            ['name' => 'THIN 3RING HIJAU 5LT', 'unit' => '5LT', 'buy' => 85000, 'sell' => 105000],
-            ['name' => '3M DOUBLE TAPE 1BH WHITE', 'unit' => '1BH', 'buy' => 22000, 'sell' => 30000],
-            ['name' => '3M PE FOAM 1BH GREY 5M', 'unit' => '1BH', 'buy' => 35000, 'sell' => 45000],
-            ['name' => 'CAT GENTENG ABSOLUTE 2.5L 35', 'unit' => 'galon', 'buy' => 110000, 'sell' => 135000],
-            ['name' => 'AQUA ACRYLX 955 0.9K WHITE', 'unit' => '1KG', 'buy' => 70000, 'sell' => 85000],
-            ['name' => 'JOTUN JOTAPLAST CAT TEMBOK 18LT', 'unit' => 'pail', 'buy' => 480000, 'sell' => 550000],
-            ['name' => 'PROPAN ECO EMULSION EE-4010 25KG', 'unit' => 'pail', 'buy' => 520000, 'sell' => 595000],
-            ['name' => 'AM 110 PELAPIS ANTI BOCOR 4KG', 'unit' => 'galon', 'buy' => 130000, 'sell' => 155000],
-            ['name' => 'MOWILEX EMULSION WHITE E-1000 2.5LT', 'unit' => 'galon', 'buy' => 215000, 'sell' => 250000],
-            ['name' => 'CAT DUCO DANAGLOSS HITAM 1LT', 'unit' => 'klg', 'buy' => 85000, 'sell' => 105000],
-            ['name' => 'KERTAS AMPLAS NORTON WATERPROOF NO. 400', 'unit' => 'lembar', 'buy' => 6000, 'sell' => 9000],
-            ['name' => 'LAKBAN KERTAS DAIMARU 1 INCH', 'unit' => 'roll', 'buy' => 10000, 'sell' => 14000],
+            ['name' => 'AQUAPROOF PUTIH 20KG', 'buy' => 580000, 'sell' => 650000],
+            ['name' => 'AQUAPROOF ABU-ABU 4KG', 'buy' => 135000, 'sell' => 155000],
+            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 4KG', 'buy' => 140000, 'sell' => 165000],
+            ['name' => 'NO DROP CAT PELAPIS ANTI BOCOR 20KG', 'buy' => 640000, 'sell' => 720000],
+            ['name' => 'DULUX PENTALITE BRILLIANT WHITE 2.5LT', 'buy' => 210000, 'sell' => 245000],
+            ['name' => 'DULUX CATYLAC PUTIH 25KG', 'buy' => 560000, 'sell' => 635000],
+            ['name' => 'NIPPON WEATHERBOND BRILLIANT WHITE 20LT', 'buy' => 1250000, 'sell' => 1420000],
+            ['name' => 'NIPPON VINILEX WHITE 1000 25KG', 'buy' => 590000, 'sell' => 670000],
+            ['name' => 'AVIAN CAT KAYU & BESI HITAM 1LT', 'buy' => 65000, 'sell' => 78000],
+            ['name' => 'AVIAN CAT KAYU & BESI PUTIH 1LT', 'buy' => 65000, 'sell' => 78000],
+            ['name' => 'KUAS ROLL ACE OLDFIELDS 9 INCH', 'buy' => 38000, 'sell' => 45000],
+            ['name' => 'KUAS CAT ETERNA 633 3 INCH', 'buy' => 15000, 'sell' => 20000],
+            ['name' => 'THIN 3RING MERAH 1GLN', 'buy' => 72000, 'sell' => 88000],
+            ['name' => 'THIN 3RING HIJAU 5LT', 'buy' => 85000, 'sell' => 105000],
+            ['name' => '3M DOUBLE TAPE 1BH WHITE', 'buy' => 22000, 'sell' => 30000],
+            ['name' => '3M PE FOAM 1BH GREY 5M', 'buy' => 35000, 'sell' => 45000],
+            ['name' => 'CAT GENTENG ABSOLUTE 2.5L 35', 'buy' => 110000, 'sell' => 135000],
+            ['name' => 'AQUA ACRYLX 955 0.9K WHITE', 'buy' => 70000, 'sell' => 85000],
+            ['name' => 'JOTUN JOTAPLAST CAT TEMBOK 18LT', 'buy' => 480000, 'sell' => 550000],
+            ['name' => 'PROPAN ECO EMULSION EE-4010 25KG', 'buy' => 520000, 'sell' => 595000],
+            ['name' => 'AM 110 PELAPIS ANTI BOCOR 4KG', 'buy' => 130000, 'sell' => 155000],
+            ['name' => 'MOWILEX EMULSION WHITE E-1000 2.5LT', 'buy' => 215000, 'sell' => 250000],
+            ['name' => 'CAT DUCO DANAGLOSS HITAM 1LT', 'buy' => 85000, 'sell' => 105000],
+            ['name' => 'KERTAS AMPLAS NORTON WATERPROOF NO. 400', 'buy' => 6000, 'sell' => 9000],
+            ['name' => 'LAKBAN KERTAS DAIMARU 1 INCH', 'buy' => 10000, 'sell' => 14000],
         ];
 
-        foreach ($catalog as $item) {
+        // Lookup kode_barang (BrKd) dari db_wamb.tmabrg (read-only) untuk barang yang terdaftar
+        $tmabrgMap = [];
+        try {
+            $catalogNames = array_column($catalog, 'name');
+            $tmabrgRows = DB::connection('db_wamb')->table('tmabrg')
+                ->whereIn('BrNm', $catalogNames)
+                ->get(['BrKd', 'BrNm']);
+            foreach ($tmabrgRows as $row) {
+                $tmabrgMap[strtoupper(trim((string) $row->BrNm))] = trim((string) $row->BrKd);
+            }
+        } catch (\Throwable) {
+            // Fallback jika db_wamb tidak tersedia
+        }
+
+        foreach ($catalog as &$item) {
+            $item['kode_barang'] = $tmabrgMap[strtoupper($item['name'])] ?? null;
             Product::firstOrCreate(['nama_barang' => $item['name']]);
         }
+        unset($item);
 
         $suppliers = [
             'Toko Cat Sejahtera Mandiri',
@@ -114,7 +130,7 @@ class Transaksi2026Seeder extends Seeder
             'Belanja cat kayu/besi & pelarut thinner pesanan khusus',
         ];
 
-        $today = Carbon::create(2026, 11, 30);
+        $today = Carbon::create(2026, 12, 7);
 
         foreach ($stores as $store) {
             $kodeToko = $store['kode_toko'];
@@ -141,7 +157,7 @@ class Transaksi2026Seeder extends Seeder
 
                 NotaItem::whereIn('nota_penjualan_id', $allNotaIds)->delete();
                 NotaPenjualan::whereIn('id', $allNotaIds)->delete();
-                Pembelian::whereIn('laporan_harian_id', $allLaporanIds)->delete();
+                Pembelian::withTrashed()->whereIn('laporan_harian_id', $allLaporanIds)->forceDelete();
                 LaporanHarian::whereIn('id', $allLaporanIds)->delete();
 
                 $runningSaldo = $store['initial_saldo'];
@@ -149,7 +165,7 @@ class Transaksi2026Seeder extends Seeder
                 $receiptCounter = 1;
 
                 $currentDate = Carbon::create(2026, 1, 1);
-                $endDate = Carbon::create(2026, 11, 30);
+                $endDate = Carbon::create(2026, 12, 7);
 
                 while ($currentDate->lte($endDate)) {
                     $tanggalStr = $currentDate->format('Y-m-d');
@@ -160,34 +176,23 @@ class Transaksi2026Seeder extends Seeder
                     $isLastDayOfMonth = $currentDate->copy()->endOfMonth()->isSameDay($currentDate);
 
                     // =========================================================================
-                    // KATEGORI 1: Hari Libur Penuh / Sparse (TIDAK ADA RECORD LAPORAN)
-                    // Toko tutup pada:
-                    // - 1 Januari (Tahun Baru)
-                    // - 17 Agustus (HUT RI)
-                    // - Minggu ke-2 dan Minggu ke-4 setiap bulan
+                    // KATEGORI 1 & 2: Hari Tanpa Transaksi (Hari Libur / Hari Sepi)
+                    // Tetap dibuatkan record laporan_harian & ditutup buku agar realistis
+                    // mengikuti alur lapangan yang mengharuskan tutup buku setiap hari:
+                    // - 1 Januari (Tahun Baru), 17 Agustus (HUT RI)
+                    // - Minggu ke-2 & ke-4 tiap bulan, 26-29 Nov, 6 Des (Minggu)
+                    // - Tanggal 13 & Rabu minggu ke-3 (hari buka tapi nihil transaksi)
                     // =========================================================================
-                    $isFullHoliday = ($currentDate->month === 1 && $dayOfMonth === 1)
+                    $isHolidayNoTx = ($currentDate->month === 1 && $dayOfMonth === 1)
                         || ($currentDate->month === 8 && $dayOfMonth === 17)
-                        || ($currentDate->month !== 11 && $dayOfWeek === Carbon::SUNDAY && ($weekOfMonth === 2 || $weekOfMonth === 4))
-                        || ($currentDate->month === 11 && $dayOfMonth >= 26 && $dayOfMonth <= 29);
+                        || ($currentDate->month !== 11 && $currentDate->month !== 12 && $dayOfWeek === Carbon::SUNDAY && ($weekOfMonth === 2 || $weekOfMonth === 4))
+                        || ($currentDate->month === 11 && $dayOfMonth >= 26 && $dayOfMonth <= 29)
+                        || ($currentDate->month === 12 && $dayOfMonth === 6);
 
-                    if ($isFullHoliday && ! $isToday) {
-                        $currentDate->addDay();
+                    $isEmptyTransactionDay = ($currentDate->month !== 11 && $currentDate->month !== 12)
+                        && (($dayOfMonth === 13) || ($dayOfWeek === Carbon::WEDNESDAY && $weekOfMonth === 3));
 
-                        continue;
-                    }
-
-                    // =========================================================================
-                    // KATEGORI 2: Hari Buka tetapi KOSONG TRANSAKSI (0 Pembelian, 0 Penjualan)
-                    // Toko buka, kasir hadir, namun tidak ada transaksi:
-                    // - Setiap tanggal 13
-                    // - Setiap hari Rabu di minggu ke-3
-                    // =========================================================================
-                    $isEmptyTransactionDay = ($currentDate->month !== 11) && (($dayOfMonth === 13)
-                        || ($dayOfWeek === Carbon::WEDNESDAY && $weekOfMonth === 3));
-
-                    if ($isEmptyTransactionDay && ! $isToday) {
-                        // Buat laporan harian tanpa pembelian & tanpa nota penjualan
+                    if (($isHolidayNoTx || $isEmptyTransactionDay) && ! $isToday) {
                         LaporanHarian::create([
                             'tanggal' => $tanggalStr,
                             'kode_toko' => $kodeToko,
@@ -202,7 +207,9 @@ class Transaksi2026Seeder extends Seeder
                             'closed_at' => Carbon::create($currentDate->year, $currentDate->month, $dayOfMonth, 21, 0, 0),
                             'closed_by_nip' => $store['kepala_toko_nip'],
                             'closed_by_name' => $store['kepala_toko'],
-                            'closing_notes' => 'Hari sepi / nihil transaksi makelar.',
+                            'closing_notes' => $isHolidayNoTx
+                                ? 'Hari libur / toko tutup (nihil transaksi makelar).'
+                                : 'Hari sepi / nihil transaksi makelar.',
                         ]);
 
                         // Saldo tidak bertambah/berkurang, mengalir utuh ke hari berikutnya
@@ -266,8 +273,8 @@ class Transaksi2026Seeder extends Seeder
                     $totalJualHariIni = 0;
 
                     if (! $isToday) {
-                        // Hari lampau (Januari - 29 November): semua nota approved
-                        // Variasi 3 s/d 5 nota per hari aktif agar sequence menembus 1000+ di bulan November
+                        // Hari lampau (1 Januari - 6 Desember 2026): semua nota approved
+                        // Variasi 3 s/d 5 nota per hari aktif agar sequence menembus 1000+ di akhir tahun
                         $notaCount = 3 + ($dayOfMonth % 3);
 
                         for ($n = 0; $n < $notaCount; $n++) {
@@ -286,9 +293,9 @@ class Transaksi2026Seeder extends Seeder
                                 $notaGrandTotal += $lineTotal;
 
                                 $notaItemsData[] = [
+                                    'kode_barang' => $prod['kode_barang'],
                                     'nama_barang' => $prod['name'],
                                     'qty' => $iQty,
-                                    'satuan' => $prod['unit'],
                                     'harga_satuan' => $prod['sell'],
                                     'total' => $lineTotal,
                                 ];
@@ -316,9 +323,9 @@ class Transaksi2026Seeder extends Seeder
                             foreach ($notaItemsData as $itemRow) {
                                 NotaItem::create([
                                     'nota_penjualan_id' => $nota->id,
+                                    'kode_barang' => $itemRow['kode_barang'],
                                     'nama_barang' => $itemRow['nama_barang'],
                                     'qty' => $itemRow['qty'],
-                                    'satuan' => $itemRow['satuan'],
                                     'harga_satuan' => $itemRow['harga_satuan'],
                                     'total' => $itemRow['total'],
                                 ]);
@@ -327,10 +334,10 @@ class Transaksi2026Seeder extends Seeder
                             $totalJualHariIni += $notaGrandTotal;
                         }
                     } else {
-                        // Hari ini (30 November 2026): 1 nota Approved dan 1 nota Pending
-                        // Nota 1 (Approved)
+                        // Hari ini (7 Desember 2026): 2 nota Pending untuk pengujian kasir
+                        // Nota 1 (Pending)
                         $kodeNota1 = sprintf('%s26%03d', $kodeTokoStr, $notaSequence++);
-                        $prod1 = $catalog[0];
+                        $prod1 = $catalog[14]; // 3M DOUBLE TAPE 1BH WHITE (tmabrg)
                         $prod2 = $catalog[1];
                         $totalNota1 = ($prod1['sell'] * 2) + ($prod2['sell'] * 1);
                         $bayar1 = ceil($totalNota1 / 50000) * 50000;
@@ -348,17 +355,17 @@ class Transaksi2026Seeder extends Seeder
 
                         NotaItem::create([
                             'nota_penjualan_id' => $nota1->id,
+                            'kode_barang' => $prod1['kode_barang'],
                             'nama_barang' => $prod1['name'],
                             'qty' => 2,
-                            'satuan' => $prod1['unit'],
                             'harga_satuan' => $prod1['sell'],
                             'total' => $prod1['sell'] * 2,
                         ]);
                         NotaItem::create([
                             'nota_penjualan_id' => $nota1->id,
+                            'kode_barang' => $prod2['kode_barang'],
                             'nama_barang' => $prod2['name'],
                             'qty' => 1,
-                            'satuan' => $prod2['unit'],
                             'harga_satuan' => $prod2['sell'],
                             'total' => $prod2['sell'] * 1,
                         ]);
@@ -384,9 +391,9 @@ class Transaksi2026Seeder extends Seeder
 
                         NotaItem::create([
                             'nota_penjualan_id' => $nota2->id,
+                            'kode_barang' => $prod3['kode_barang'],
                             'nama_barang' => $prod3['name'],
                             'qty' => 3,
-                            'satuan' => $prod3['unit'],
                             'harga_satuan' => $prod3['sell'],
                             'total' => $totalNota2,
                         ]);
@@ -412,7 +419,7 @@ class Transaksi2026Seeder extends Seeder
             $this->command->info("Selesai seeding untuk toko {$store['nama_toko']}!");
         }
 
-        $this->command->info('Seeding transaksi 1 Januari s/d 30 November 2026 selesai dengan sukses!');
+        $this->command->info('Seeding transaksi 1 Januari s/d 7 Desember 2026 selesai dengan sukses!');
     }
 
     /**

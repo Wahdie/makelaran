@@ -15,70 +15,90 @@
 <div class="space-y-6">
     {{-- Bar Navigasi, Pager Previous/Next ala Odoo & Tombol Aksi --}}
     <div class="flex flex-col justify-between gap-3 border-b border-zinc-200/80 pb-4 dark:border-white/8 lg:flex-row lg:items-center">
-        <div class="flex flex-wrap items-center gap-3">
-            <a href="{{ route('admin.laporan.index') }}"
-               class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 transition-colors hover:text-[#0F6E56] dark:text-zinc-400 dark:hover:text-emerald-400">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <a href="{{ route('admin.laporan.index', ['bulan' => $bulanParam ?? $detail['tanggal_carbon']->format('Y-m')]) }}"
+               class="inline-flex items-center gap-1 font-medium text-zinc-600 transition-colors hover:text-[#0F6E56] dark:text-zinc-400 dark:hover:text-emerald-400">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                 </svg>
-                Laporan harian
+                Area
             </a>
+            @if(($store['area_id'] ?? 0) > 0)
+                <span class="text-zinc-300 dark:text-zinc-700">/</span>
+                <a href="{{ route('admin.laporan.area', ['areaId' => $store['area_id'], 'bulan' => $bulanParam ?? $detail['tanggal_carbon']->format('Y-m')]) }}"
+                   class="font-medium text-zinc-600 transition-colors hover:text-[#0F6E56] dark:text-zinc-400 dark:hover:text-emerald-400">
+                    {{ $store['nama_area'] }}
+                </a>
+            @endif
+            @if(($store['id'] ?? 0) > 0)
+                <span class="text-zinc-300 dark:text-zinc-700">/</span>
+                <a href="{{ route('admin.laporan.toko', ['storeId' => $store['id'], 'bulan' => $bulanParam ?? $detail['tanggal_carbon']->format('Y-m')]) }}"
+                   class="font-medium text-zinc-600 transition-colors hover:text-[#0F6E56] dark:text-zinc-400 dark:hover:text-emerald-400">
+                    {{ $store['store_call'] }}
+                </a>
+            @endif
             <span class="text-zinc-300 dark:text-zinc-700">/</span>
             <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">#{{ $laporan->id }}</span>
 
-            {{-- Status Buku (Signature 6px dot) --}}
-            @if($laporan->isClosed())
-                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
-                    <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
-                    Tutup buku
+            {{-- Status Laporan --}}
+            @if($laporan->isHqApproved())
+                <span class="ml-1 inline-flex items-center rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    Laporan Selesai
+                </span>
+            @elseif($laporan->isClosed() && $laporan->hasSetorLaba() && !$laporan->isSetorLabaApproved())
+                <span class="ml-1 inline-flex items-center rounded-md bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    Menunggu Area Manager
+                </span>
+            @elseif($laporan->isClosed())
+                <span class="ml-1 inline-flex items-center rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    Menunggu Scan HO
                 </span>
             @else
-                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                    Belum tutup buku
+                <span class="ml-1 inline-flex items-center rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    Belum Tutup Laporan
                 </span>
             @endif
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
             {{-- Pager Previous / Next Tanggal Toko (ala Odoo) --}}
-            <div class="inline-flex items-center overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-white/10 dark:bg-[#11151f]"
+            <div class="inline-flex items-center overflow-hidden rounded-lg border border-[#0F6E56]/35 bg-white shadow-xs dark:border-emerald-500/35 dark:bg-[#11151f]"
                  role="group" aria-label="Navigasi tanggal laporan toko">
                 @if($prevLap)
                     <a href="{{ route('admin.laporan.show', $prevLap['id']) }}"
                        title="Laporan sebelumnya ({{ $prevLap['tanggal_formatted'] }})"
-                       class="inline-flex h-9 items-center gap-1 border-r border-zinc-200 px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                       class="inline-flex h-9 items-center gap-1.5 border-r border-[#0F6E56]/25 bg-[#0F6E56]/12 px-3 text-xs font-semibold text-[#0F6E56] transition-colors hover:bg-[#0F6E56] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F6E56] dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-600 dark:hover:text-white">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                         </svg>
                         <span class="hidden sm:inline font-mono">{{ $prevLap['tanggal_formatted'] }}</span>
                     </a>
                 @else
-                    <span class="inline-flex h-9 items-center border-r border-zinc-200 px-2.5 text-xs text-zinc-300 dark:border-white/10 dark:text-zinc-600"
-                          title="Tidak ada laporan sebelumnya">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <span class="inline-flex h-9 cursor-not-allowed items-center border-r border-zinc-200 bg-zinc-100 px-3 text-xs text-zinc-400 dark:border-white/10 dark:bg-white/4 dark:text-zinc-600"
+                          title="Tidak ada laporan sebelumnya" aria-disabled="true">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                         </svg>
                     </span>
                 @endif
 
-                <span class="px-3 font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                <span class="bg-white px-3.5 font-mono text-xs font-semibold text-zinc-900 dark:bg-[#11151f] dark:text-zinc-100">
                     {{ $detail['tanggal_carbon']->format('d/m/Y') }}
                 </span>
 
                 @if($nextLap)
                     <a href="{{ route('admin.laporan.show', $nextLap['id']) }}"
                        title="Laporan berikutnya ({{ $nextLap['tanggal_formatted'] }})"
-                       class="inline-flex h-9 items-center gap-1 border-l border-zinc-200 px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5">
+                       class="inline-flex h-9 items-center gap-1.5 border-l border-[#0F6E56]/25 bg-[#0F6E56]/12 px-3 text-xs font-semibold text-[#0F6E56] transition-colors hover:bg-[#0F6E56] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F6E56] dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-600 dark:hover:text-white">
                         <span class="hidden sm:inline font-mono">{{ $nextLap['tanggal_formatted'] }}</span>
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                         </svg>
                     </a>
                 @else
-                    <span class="inline-flex h-9 items-center border-l border-zinc-200 px-2.5 text-xs text-zinc-300 dark:border-white/10 dark:text-zinc-600"
-                          title="Tidak ada laporan berikutnya">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <span class="inline-flex h-9 cursor-not-allowed items-center border-l border-zinc-200 bg-zinc-100 px-3 text-xs text-zinc-400 dark:border-white/10 dark:bg-white/4 dark:text-zinc-600"
+                          title="Tidak ada laporan berikutnya" aria-disabled="true">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                         </svg>
                     </span>
@@ -86,19 +106,11 @@
             </div>
 
             <a href="{{ route('admin.laporan.exportHarian', $laporan->id) }}"
-               class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/10 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5">
-                <svg class="h-4 w-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+               class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#085041]">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
                 Ekspor Excel harian
-            </a>
-
-            <a href="{{ route('admin.laporan.print', $laporan->id) }}" target="_blank" rel="noopener"
-               class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#085041]">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-                </svg>
-                Cetak struk
             </a>
         </div>
     </div>
@@ -131,8 +143,8 @@
         </div>
     </div>
 
-    {{-- Jejak Verifikasi Kasir & Pengesahan Tutup Buku (NIP Tersamar) --}}
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+    {{-- Jejak Verifikasi Kasir, Pengesahan Tutup Buku & Persetujuan HO --}}
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Verifikasi kasir</div>
             @if($laporan->isKasirVerified())
@@ -155,7 +167,7 @@
         </div>
 
         <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
-            <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pengesahan tutup buku</div>
+            <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pengesahan tutup laporan</div>
             @if($laporan->isClosed())
                 <div class="mt-2 flex items-center justify-between gap-2">
                     <div>
@@ -170,16 +182,80 @@
                         {{ $laporan->closed_at ? $laporan->closed_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i').' WIB' : '' }}
                     </span>
                 </div>
-                @if($laporan->closing_notes)
-                    <div class="mt-3 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-white/4 dark:text-zinc-300">
-                        Catatan: {{ $laporan->closing_notes }}
-                    </div>
-                @endif
             @else
                 <div class="mt-2 text-xs text-amber-700 dark:text-amber-400">Laporan masih berstatus terbuka</div>
             @endif
         </div>
+
+        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+            <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Persetujuan Akunting HO</div>
+                @if($laporan->isHqApproved() && !empty(($adminNavCaps ?? [])['is_super_admin']))
+                    <button type="button"
+                            onclick="document.getElementById('modalRevokeHq').classList.remove('hidden'); document.getElementById('modalRevokeHq').classList.add('flex');"
+                            class="text-[11px] font-medium text-rose-600 hover:underline cursor-pointer dark:text-rose-400">
+                        Batalkan
+                    </button>
+                @endif
+            </div>
+            @if($laporan->isHqApproved())
+                <div class="mt-2 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-sm font-semibold text-[#0F6E56] dark:text-emerald-400">{{ $laporan->hq_approved_name }}</div>
+                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Laporan Selesai</div>
+                    </div>
+                    <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ $laporan->hq_approved_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') }} WIB
+                    </span>
+                </div>
+            @elseif($laporan->isClosed() && $laporan->hasSetorLaba() && !$laporan->isSetorLabaApproved())
+                <div class="mt-2 text-xs text-sky-700 dark:text-sky-400">Menunggu persetujuan Setor Laba oleh Area Manager</div>
+            @elseif($laporan->isClosed())
+                <div class="mt-2 text-xs text-amber-700 dark:text-amber-400">Menunggu scan QR oleh Akunting HO</div>
+            @else
+                <div class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Belum tutup laporan</div>
+            @endif
+        </div>
     </div>
+
+    @if($laporan->isHqApproved() && !empty(($adminNavCaps ?? [])['is_super_admin']))
+        {{-- Modal Pembatalan Persetujuan HO (khusus Super Admin, wajib alasan) --}}
+        <div id="modalRevokeHq" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/60 p-4" role="dialog" aria-modal="true">
+            <div class="w-full max-w-md overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#11151f]">
+                <div class="flex items-center justify-between bg-rose-600 px-5 py-3.5 text-white">
+                    <h3 class="text-sm font-semibold">Batalkan Persetujuan HO</h3>
+                    <button type="button"
+                            onclick="document.getElementById('modalRevokeHq').classList.add('hidden'); document.getElementById('modalRevokeHq').classList.remove('flex');"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-md text-rose-100 hover:bg-white/10 cursor-pointer">✕</button>
+                </div>
+                <form method="POST" action="{{ route('admin.laporan.revokeHq', $laporan->id) }}" class="space-y-4 p-5">
+                    @csrf
+                    <p class="text-xs text-zinc-600 dark:text-zinc-300">
+                        Pembatalan akan mengosongkan status <strong class="text-zinc-900 dark:text-zinc-100">Laporan Selesai</strong> sehingga laporan kembali berstatus <strong class="text-zinc-900 dark:text-zinc-100">Menunggu Scan HO</strong>. Aksi ini dicatat permanen di audit log.
+                    </p>
+                    <div>
+                        <label for="revokeHqAlasan" class="mb-1 block text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                            Alasan Pembatalan <span class="text-rose-600">*</span>
+                        </label>
+                        <textarea id="revokeHqAlasan" name="alasan" rows="3" required minlength="5" maxlength="1000"
+                                  placeholder="Jelaskan alasan pembatalan persetujuan HO..."
+                                  class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-rose-500 focus:outline-none dark:border-white/10 dark:bg-[#161b26] dark:text-zinc-100"></textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 border-t border-zinc-200/80 pt-3 dark:border-white/8">
+                        <button type="button"
+                                onclick="document.getElementById('modalRevokeHq').classList.add('hidden'); document.getElementById('modalRevokeHq').classList.remove('flex');"
+                                class="h-9 rounded-lg border border-zinc-200 px-4 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer dark:border-white/10 dark:text-zinc-300">
+                            Tutup
+                        </button>
+                        <button type="submit"
+                                class="h-9 rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">
+                            Konfirmasi Pembatalan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 
     {{-- Grid Pembelian & Daftar Nota Penjualan --}}
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -296,9 +372,9 @@
                                     <tbody class="divide-y divide-zinc-200/60 dark:divide-white/8">
                                         @foreach($nota->items as $item)
                                             <tr>
-                                                <td class="px-3 py-1.5 text-zinc-800 dark:text-zinc-200">{{ $item->nama_barang }}</td>
+                                                <td class="px-3 py-1.5 text-zinc-800 dark:text-zinc-200">{{ $item->display_nama }}</td>
                                                 <td class="px-3 py-1.5 text-center text-zinc-600 dark:text-zinc-400">
-                                                    {{ rtrim(rtrim(number_format((float) $item->qty, 2, ',', '.'), '0'), ',') }} {{ $item->satuan }}
+                                                    {{ rtrim(rtrim(number_format((float) $item->qty, 2, ',', '.'), '0'), ',') }}
                                                 </td>
                                                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-zinc-600 dark:text-zinc-400">
                                                     Rp {{ number_format($item->harga_satuan, 0, ',', '.') }}

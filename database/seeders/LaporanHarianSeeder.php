@@ -8,6 +8,7 @@ use App\Models\NotaPenjualan;
 use App\Models\Pembelian;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class LaporanHarianSeeder extends Seeder
 {
@@ -18,6 +19,25 @@ class LaporanHarianSeeder extends Seeder
     {
         // Tanggal seeder: hari ini
         $tanggal = date('Y-m-d');
+
+        // Lookup kode barang dari db_wamb.tmabrg (read-only) untuk item yang terdaftar
+        $tmabrgCodes = [];
+        try {
+            $rows = DB::connection('db_wamb')->table('tmabrg')
+                ->whereIn('BrNm', [
+                    '3M DOUBLE TAPE 1BH WHITE',
+                    'AQUAPROOF PUTIH 20KG',
+                    'KUAS ROLL ACE OLDFIELDS 9 INCH',
+                    'DULUX PENTALITE BRILLIANT WHITE 2.5LT',
+                ])
+                ->get(['BrKd', 'BrNm']);
+
+            foreach ($rows as $row) {
+                $tmabrgCodes[strtoupper(trim((string) $row->BrNm))] = trim((string) $row->BrKd);
+            }
+        } catch (\Throwable) {
+            // Abaikan jika db_wamb tidak tersedia
+        }
 
         $laporan = LaporanHarian::updateOrCreate(
             ['tanggal' => $tanggal, 'kode_toko' => '12/20'],
@@ -67,20 +87,20 @@ class LaporanHarianSeeder extends Seeder
         NotaItem::updateOrCreate(
             ['nota_penjualan_id' => $nota1->id, 'nama_barang' => 'AQUAPROOF PUTIH 20KG'],
             [
+                'kode_barang' => $tmabrgCodes['AQUAPROOF PUTIH 20KG'] ?? null,
                 'qty' => 1,
-                'satuan' => 'pail',
                 'harga_satuan' => 650000,
                 'total' => 650000,
             ]
         );
 
         NotaItem::updateOrCreate(
-            ['nota_penjualan_id' => $nota1->id, 'nama_barang' => 'KUAS ROLL ACE OLDFIELDS 9 INCH'],
+            ['nota_penjualan_id' => $nota1->id, 'nama_barang' => '3M DOUBLE TAPE 1BH WHITE'],
             [
+                'kode_barang' => $tmabrgCodes['3M DOUBLE TAPE 1BH WHITE'] ?? null,
                 'qty' => 2,
-                'satuan' => 'pcs',
-                'harga_satuan' => 45000,
-                'total' => 90000,
+                'harga_satuan' => 30000,
+                'total' => 60000,
             ]
         );
 
@@ -99,8 +119,8 @@ class LaporanHarianSeeder extends Seeder
         NotaItem::updateOrCreate(
             ['nota_penjualan_id' => $nota2->id, 'nama_barang' => 'DULUX PENTALITE BRILLIANT WHITE 2.5LT'],
             [
+                'kode_barang' => $tmabrgCodes['DULUX PENTALITE BRILLIANT WHITE 2.5LT'] ?? null,
                 'qty' => 2,
-                'satuan' => 'galon',
                 'harga_satuan' => 245000,
                 'total' => 490000,
             ]

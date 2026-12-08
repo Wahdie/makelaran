@@ -40,7 +40,12 @@ class AdminRekapAreaSheet implements FromArray, ShouldAutoSize, WithStrictNullCo
         $this->subtotalRows = [];
         $selectedAreas = $this->filters['areas'] ?? (! empty($this->filters['area']) ? [$this->filters['area']] : []);
         $areaLabel = ! empty($selectedAreas) ? implode(', ', $selectedAreas) : 'Semua Area';
-        $statusLabel = strtoupper((string) ($this->filters['status'] ?? 'all'));
+        $statusLabel = match ((string) ($this->filters['status'] ?? 'all')) {
+            'completed' => 'LAPORAN SELESAI',
+            'closed' => 'TUTUP LAPORAN',
+            'open' => 'BELUM TUTUP LAPORAN',
+            default => 'ALL',
+        };
 
         $rows = [
             ['REKAP MAKELARAN LINTAS TOKO PER AREA'],
@@ -58,7 +63,7 @@ class AdminRekapAreaSheet implements FromArray, ShouldAutoSize, WithStrictNullCo
                 'Saldo Akhir (Rp)',
                 'Jumlah Nota',
                 'Hari Aktif',
-                'Belum Tutup Buku',
+                'Belum Tutup Laporan',
             ],
         ];
 

@@ -24,8 +24,12 @@ class ProdukController extends Controller
                     ->get([
                         'Id as id',
                         'BrNm as nama_barang',
-                        'SatKd as satuan',
                         'BrKd as kode_barang',
+                    ])
+                    ->map(fn ($row) => [
+                        'id' => $row->id,
+                        'kode_barang' => trim((string) ($row->kode_barang ?? '')),
+                        'nama_barang' => trim((string) ($row->nama_barang ?? '')),
                     ]);
 
                 return response()->json($popular);
@@ -48,8 +52,12 @@ class ProdukController extends Controller
                 ->get([
                     'Id as id',
                     'BrNm as nama_barang',
-                    'SatKd as satuan',
                     'BrKd as kode_barang',
+                ])
+                ->map(fn ($row) => (object) [
+                    'id' => $row->id,
+                    'kode_barang' => trim((string) ($row->kode_barang ?? '')),
+                    'nama_barang' => trim((string) ($row->nama_barang ?? '')),
                 ]);
 
             $results = $results->merge($wambBarang);
@@ -68,7 +76,6 @@ class ProdukController extends Controller
                     $results->push((object) [
                         'id' => $mp->id,
                         'nama_barang' => $mp->nama_barang,
-                        'satuan' => 'Unit',
                         'kode_barang' => null,
                     ]);
                 }

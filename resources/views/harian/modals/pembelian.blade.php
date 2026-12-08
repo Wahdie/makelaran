@@ -73,6 +73,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const infoBox = document.getElementById('attachmentCompressInfo');
     const infoText = document.getElementById('attachmentCompressText');
 
+    // Ketentuan A4:
+    // - Sisi terpanjang maks 2560 px, kualitas awal 0.92
+    // - Gambar <= 1,5 MB dikirim apa adanya tanpa kompresi ulang
+    // - Jika hasil kompresi > 4,5 MB, turunkan kualitas bertahap (minimal 0.75)
+    // - PDF / non-gambar tidak diproses
+    const PASS_THROUGH_LIMIT_BYTES = 1.5 * 1024 * 1024;
+    const TARGET_MAX_BYTES = 4.5 * 1024 * 1024;
+    const MAX_DIMENSION = 2560;
+    const INITIAL_QUALITY = 0.92;
+    const MIN_QUALITY = 0.75;
+    const QUALITY_STEP = 0.05;
+
     if (attachInput) {
         attachInput.addEventListener('change', async function(e) {
             const file = e.target.files[0];
@@ -81,7 +93,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            // Jika file PDF atau non-gambar, tampilkan info ukuran tanpa kompresi canvas
+            // Jika file PDF atau non-gambar, jangan diproses (kirim apa adanya)
             if (!file.type.startsWith('image/')) {
                 if (infoBox && infoText) {
                     infoBox.className = 'mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-center gap-1.5';
@@ -90,23 +102,32 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
+            // Gambar <= 1,5 MB dikirim apa adanya tanpa re-encode
+            if (file.size <= PASS_THROUGH_LIMIT_BYTES) {
+                if (infoBox && infoText) {
+                    infoBox.className = 'mt-1.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-1.5';
+                    infoText.textContent = `Foto dikirim apa adanya (${(file.size / 1024).toFixed(0)} KB · kualitas asli terjaga)`;
+                }
+                return;
+            }
+
             // Tampilkan status sedang kompresi
             if (infoBox && infoText) {
                 infoBox.className = 'mt-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-1.5';
-                infoText.textContent = 'Mengompres dan mengoptimasi resolusi gambar...';
+                infoText.textContent = 'Mengoptimasi ukuran foto agar tetap tajam terbaca...';
             }
 
             try {
-                const compressedFile = await compressImageFile(file, 1600, 0.82);
+                const compressedFile = await compressImageFile(file);
                 const dataTransfer = new DataTransfer();
                 dataTransfer.items.add(compressedFile);
                 attachInput.files = dataTransfer.files;
 
                 if (infoBox && infoText) {
                     infoBox.className = 'mt-1.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-1.5';
-                    const origKb = (file.size / 1024).toFixed(0);
-                    const newKb = (compressedFile.size / 1024).toFixed(0);
-                    infoText.textContent = `Foto berhasil dioptimasi: ${origKb} KB → ${newKb} KB (hemat kuota & disk)`;
+                    const origMb = (file.size / (1024 * 1024)).toFixed(2);
+                    const newMb = (compressedFile.size / (1024 * 1024)).toFixed(2);
+                    infoText.textContent = `Foto dioptimasi: ${origMb} MB → ${newMb} MB (resolusi tajam maks 2560 px)`;
                 }
             } catch (err) {
                 console.warn('Gagal kompres gambar di browser, menggunakan file asli:', err);
@@ -118,22 +139,28 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    function compressImageFile(file, maxDimension = 1600, quality = 0.82) {
+    function canvasToJpegBlob(canvas, quality) {
+        return new Promise((resolve) => {
+            canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+        });
+    }
+
+    function compressImageFile(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = function(e) {
                 const img = new Image();
-                img.onload = function() {
+                img.onload = async function() {
                     let width = img.width;
                     let height = img.height;
 
-                    if (width > maxDimension || height > maxDimension) {
+                    if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
                         if (width > height) {
-                            height = Math.round((height * maxDimension) / width);
-                            width = maxDimension;
+                            height = Math.round((height * MAX_DIMENSION) / width);
+                            width = MAX_DIMENSION;
                         } else {
-                            width = Math.round((width * maxDimension) / height);
-                            height = maxDimension;
+                            width = Math.round((width * MAX_DIMENSION) / height);
+                            height = MAX_DIMENSION;
                         }
                     }
 
@@ -143,16 +170,24 @@ document.addEventListener('DOMContentLoaded', function() {
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
 
-                    canvas.toBlob((blob) => {
-                        if (!blob) {
-                            resolve(file);
-                            return;
-                        }
-                        const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-                        const newFileName = `${baseName}_compressed.jpg`;
-                        const newFile = new File([blob], newFileName, { type: 'image/jpeg' });
-                        resolve(newFile);
-                    }, 'image/jpeg', quality);
+                    let quality = INITIAL_QUALITY;
+                    let blob = await canvasToJpegBlob(canvas, quality);
+
+                    // Jika hasil > 4,5 MB, turunkan kualitas bertahap sampai minimal 0.75
+                    while (blob && blob.size > TARGET_MAX_BYTES && quality > MIN_QUALITY) {
+                        quality = Math.max(MIN_QUALITY, +(quality - QUALITY_STEP).toFixed(2));
+                        blob = await canvasToJpegBlob(canvas, quality);
+                    }
+
+                    if (!blob) {
+                        resolve(file);
+                        return;
+                    }
+
+                    const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+                    const newFileName = `${baseName}_compressed.jpg`;
+                    const newFile = new File([blob], newFileName, { type: 'image/jpeg' });
+                    resolve(newFile);
                 };
                 img.onerror = () => reject(new Error('Gagal memuat image'));
                 img.src = e.target.result;

@@ -5,12 +5,19 @@ namespace Tests\Feature;
 use App\Models\LaporanHarian;
 use App\Models\NotaPenjualan;
 use App\Models\User;
+use App\Services\StoreStaffAreaService;
 use Database\Seeders\LaporanHarianSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** @var array<int, string> */
+    protected array $connectionsToTransact = ['db_makelaran'];
+
     public function test_guest_is_redirected_to_login(): void
     {
         $response = $this->get('/');
@@ -96,10 +103,10 @@ class ExampleTest extends TestCase
             $this->markTestSkipped('Data user tidak ditemukan.');
         }
 
-        $laporan = LaporanHarian::firstOrCreate(['tanggal' => date('Y-m-d')], [
-            'kode_toko' => '12/20',
-            'created_by' => $user->id,
-        ]);
+        $laporan = LaporanHarian::firstOrCreate(
+            ['tanggal' => date('Y-m-d'), 'kode_toko' => '12/20'],
+            ['created_by' => $user->id]
+        );
 
         $nota = NotaPenjualan::firstOrCreate(
             ['kode_nota' => 'TESTPENDING01'],
@@ -141,8 +148,17 @@ class ExampleTest extends TestCase
             $this->markTestSkipped('Data user tidak ditemukan.');
         }
 
+        // Pastikan minimal ada 1 aktivitas pada bulan berjalan agar tombol aksi harian tampil
+        $lapAktif = LaporanHarian::firstOrCreate(
+            ['tanggal' => now()->format('Y-m-d'), 'kode_toko' => $user->kode_toko],
+            ['saldo_awal' => 0, 'status' => 'open']
+        );
+        $lapAktif->update(['tambahan_modal' => max(10000, (float) $lapAktif->tambahan_modal)]);
+
         // Test /riwayat renders with all requested columns matching screenshot
-        $responseRiwayat = $this->actingAs($user, 'makelaran')->get('/riwayat');
+        $responseRiwayat = $this->actingAs($user, 'makelaran')
+            ->withSession(['kode_toko' => $user->kode_toko])
+            ->get('/riwayat');
         $responseRiwayat->assertStatus(200);
         $responseRiwayat->assertSee('Rincian Per Hari');
         $responseRiwayat->assertSee('SALDO AWAL');
@@ -158,7 +174,9 @@ class ExampleTest extends TestCase
         $responseRiwayat->assertSee('hari tercatat');
         $responseRiwayat->assertSee('title="Lihat detail"', false);
         $responseRiwayat->assertSee('title="Export Excel Harian', false);
-        $responseRiwayat->assertSee('title="Print Laporan"', false);
+        // Cetak harian dihapus (A5); cetak rekap bulanan tetap ada
+        $responseRiwayat->assertDontSee('title="Print Laporan"', false);
+        $responseRiwayat->assertSee('Print rekap');
         $responseRiwayat->assertDontSee('>Lihat<', false);
         $responseRiwayat->assertDontSee('>Excel<', false);
         $responseRiwayat->assertDontSee('>Print<', false);
@@ -201,29 +219,47 @@ class ExampleTest extends TestCase
             $this->markTestSkipped('Data user tidak ditemukan.');
         }
 
+        $today = now()->format('Y-m-d');
+        $kodeToko = $user->kode_toko ?? 'MKL';
+
+        LaporanHarian::where('kode_toko', $kodeToko)
+            ->where('tanggal', '<', $today)
+            ->update(['status' => 'closed']);
+
         $laporan = LaporanHarian::firstOrCreate(
-            ['tanggal' => now()->format('Y-m-d'), 'kode_toko' => $user->kode_toko ?? 'MKL'],
-            ['created_by' => $user->id]
+            ['tanggal' => $today, 'kode_toko' => $kodeToko],
+            ['created_by' => $user->id, 'status' => 'open']
         );
+        $laporan->update(['status' => 'open', 'hq_approved_at' => null]);
+
+        // Ambil petugas Kasir & Sales valid dari area kecil toko login (A2, A3)
+        $staffData = app(StoreStaffAreaService::class)->getStaffForStore($kodeToko, $user->nip_kpltoko);
+        if (empty($staffData['kasir_names']) || empty($staffData['sales_names'])) {
+            $this->markTestSkipped('Data petugas area kecil tidak tersedia di db_wamb.');
+        }
+
+        $validKasir = $staffData['kasir_names'][0];
+        $validSales = $staffData['sales_names'][0];
 
         $payload = [
             'laporan_harian_id' => $laporan->id,
-            'kasir' => 'Kasir Cibinong',
-            'sales' => 'Sales Budi',
+            'kasir' => $validKasir,
+            'sales' => $validSales,
             'kepala_toko' => 'Ka.Toko Agus',
             'bayar_nominal' => 150000,
             'kembalian' => 25000,
             'items' => [
                 [
+                    'kode_barang' => 'BRG-001',
                     'nama_barang' => 'Cat Tembok Avitex 5KG',
                     'qty' => 1,
-                    'satuan' => 'Pail',
                     'harga_satuan' => 125000,
                 ],
             ],
         ];
 
         $response = $this->actingAs($user, 'makelaran')
+            ->withSession(['kode_toko' => $kodeToko])
             ->postJson(route('nota.store'), $payload);
 
         $response->assertStatus(200)
@@ -233,12 +269,13 @@ class ExampleTest extends TestCase
         $this->assertNotNull($notaId);
 
         $showResponse = $this->actingAs($user, 'makelaran')
+            ->withSession(['kode_toko' => $kodeToko])
             ->getJson("/nota/{$notaId}");
 
         $showResponse->assertStatus(200)
             ->assertJson([
-                'kasir' => 'Kasir Cibinong',
-                'sales' => 'Sales Budi',
+                'kasir' => $validKasir,
+                'sales' => $validSales,
                 'kepala_toko' => 'Ka.Toko Agus',
                 'bayar_nominal' => 150000,
                 'kembalian' => 25000,
@@ -260,8 +297,8 @@ class ExampleTest extends TestCase
         $this->assertIsArray($searchResponse->json());
         if (! empty($searchResponse->json())) {
             $firstItem = $searchResponse->json()[0];
+            $this->assertArrayHasKey('kode_barang', $firstItem);
             $this->assertArrayHasKey('nama_barang', $firstItem);
-            $this->assertArrayHasKey('satuan', $firstItem);
         }
 
         // Test rendering select_nama_barang in harian page

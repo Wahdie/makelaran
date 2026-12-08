@@ -2,18 +2,27 @@
 
 namespace App\Services;
 
+use App\Models\AdminUser;
 use App\Support\LegacyPasswordVerifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
 class SupervisorAuthService
 {
+    public function __construct(
+        protected ?StoreStaffAreaService $staffAreaService = null
+    ) {}
+
     /**
-     * Verifikasi kredensial supervisor (Kepala Toko / Deputi) dan wewenang untuk toko terkait.
+     * Verifikasi kredensial supervisor (Kepala Toko / Deputy) dan wewenang untuk toko terkait.
+     *
+     * Aturan persetujuan:
+     * - Hari dengan transaksi (`$allowDeputy = false`): WAJIB Kepala Toko cabang ini.
+     * - Hari tanpa transaksi / nihil (`$allowDeputy = true`): Kepala Toko ATAU Deputy cabang ini dengan `approve_lap = 1`.
      *
      * @return array{success: bool, message: string, user?: object, role?: string}
      */
-    public function verify(string $nip, string $password, string $kodeToko): array
+    public function verify(string $nip, string $password, string $kodeToko, bool $allowDeputy = true): array
     {
         $nip = trim($nip);
         $password = (string) $password;
@@ -47,10 +56,9 @@ class SupervisorAuthService
             ];
         }
 
-        $user = DB::connection('db_wamb')->table('user')
-            ->where('nip', $nip)
-            ->where('status', '!=', 'Resign')
-            ->first();
+        $user = AdminUser::applyActiveConstraint(
+            DB::connection('db_wamb')->table('user')->where('nip', $nip)
+        )->first();
 
         if (! $user) {
             RateLimiter::hit($throttleKey, 300);
@@ -86,28 +94,35 @@ class SupervisorAuthService
 
         // Cek wewenang role & yurisdiksi toko
         $userJabatan = (int) $user->id_jabatan;
-        $isStoreStaff = ($user->tkkd === $kodeToko || ($user->tkkd_asli ?? '') === $kodeToko);
+        $kodeTokoClean = trim($kodeToko);
+        $isStoreStaff = (trim((string) ($user->tkkd ?? '')) === $kodeTokoClean
+            || trim((string) ($user->tkkd_asli ?? '')) === $kodeTokoClean);
         $hasApproveLap = ((int) ($user->approve_lap ?? 0) === 1);
 
         // 1. Kepala Toko terdaftar di tabel store untuk toko ini
-        $isKepalaTokoToko = (! empty($store->nip_kpltoko) && $store->nip_kpltoko === $user->nip);
+        $isKepalaTokoToko = (! empty($store->nip_kpltoko) && trim((string) $store->nip_kpltoko) === trim((string) $user->nip));
 
         // 2. Kepala Toko berdasarkan id_jabatan = 13 di toko ini
         $isKepalaTokoJabatan = ($userJabatan === 13 && $isStoreStaff);
 
-        // 3. Deputy cabang ini (id_jabatan = 11 atau 13) yang memiliki approve_lap = 1 dan bertugas di toko ini
-        $isDeputyToko = (in_array($userJabatan, [11, 13], true) && $isStoreStaff && $hasApproveLap);
+        // 3. Deputy cabang ini (id_jabatan = 11) dengan approve_lap = 1 — HANYA diizinkan saat hari tanpa transaksi ($allowDeputy = true)
+        $isDeputyToko = $allowDeputy && ($userJabatan === 11 && $isStoreStaff && $hasApproveLap);
 
         // 4. Kepala Area (id_jabatan = 3) dinonaktifkan sementara supervisi lintas toko sesuai kebijakan terkini
         $isKepalaArea = false;
 
         if (! $isKepalaTokoToko && ! $isKepalaTokoJabatan && ! $isDeputyToko && ! $isKepalaArea) {
-            // Berikan pesan kesalahan yang spesifik jika Deputy belum diberikan izin approve_lap
             if ($userJabatan === 11) {
                 if (! $isStoreStaff) {
                     return [
                         'success' => false,
                         'message' => 'Deputy bukan petugas yang terdaftar di cabang toko ini.',
+                    ];
+                }
+                if (! $allowDeputy) {
+                    return [
+                        'success' => false,
+                        'message' => 'Pada hari yang memiliki transaksi, persetujuan Tutup Laporan wajib dilakukan oleh Kepala Toko (Deputy hanya diizinkan pada hari tanpa transaksi).',
                     ];
                 }
                 if (! $hasApproveLap) {
@@ -120,7 +135,9 @@ class SupervisorAuthService
 
             return [
                 'success' => false,
-                'message' => 'Hanya Kepala Toko atau Deputy berwenang untuk cabang toko ini yang dapat menyetujui tutup buku.',
+                'message' => $allowDeputy
+                    ? 'Hanya Kepala Toko atau Deputy berwenang (approve_lap = 1) untuk cabang toko ini yang dapat menyetujui tutup laporan.'
+                    : 'Pada hari yang memiliki transaksi, hanya Kepala Toko cabang toko ini yang dapat menyetujui tutup laporan.',
             ];
         }
 
@@ -143,6 +160,10 @@ class SupervisorAuthService
 
     /**
      * Verifikasi kredensial kasir untuk toko terkait sebelum proses penutupan buku.
+     *
+     * Mengizinkan karyawan cabang toko ini ATAU kasir/kepala kasir (`id_jabatan` 9 / 5)
+     * yang bertugas di area kecil yang sama (`StoreStaffAreaService::getAreaStoreCodes`,
+     * selaras dengan daftar Kasir pada form Tambah Penjualan).
      *
      * @return array{success: bool, message: string, user?: object}
      */
@@ -169,10 +190,9 @@ class SupervisorAuthService
             ];
         }
 
-        $user = DB::connection('db_wamb')->table('user')
-            ->where('nip', $nip)
-            ->where('status', '!=', 'Resign')
-            ->first();
+        $user = AdminUser::applyActiveConstraint(
+            DB::connection('db_wamb')->table('user')->where('nip', $nip)
+        )->first();
 
         if (! $user) {
             RateLimiter::hit($throttleKey, 300);
@@ -195,11 +215,17 @@ class SupervisorAuthService
 
         RateLimiter::clear($throttleKey);
 
-        $isStoreStaff = ($user->tkkd === $kodeToko || ($user->tkkd_asli ?? '') === $kodeToko);
-        if (! $isStoreStaff) {
+        $isStoreStaff = (trim((string) ($user->tkkd ?? '')) === trim($kodeToko)
+            || trim((string) ($user->tkkd_asli ?? '')) === trim($kodeToko));
+        $staffAreaService = $this->staffAreaService ?? app(StoreStaffAreaService::class);
+        $areaStoreCodes = array_map(fn ($c) => trim((string) $c), $staffAreaService->getAreaStoreCodes($kodeToko));
+        $isAreaKasir = in_array((int) ($user->id_jabatan ?? 0), StoreStaffAreaService::KASIR_JABATAN_IDS, true)
+            && in_array(trim((string) ($user->tkkd ?? '')), $areaStoreCodes, true);
+
+        if (! $isStoreStaff && ! $isAreaKasir) {
             return [
                 'success' => false,
-                'message' => 'Kasir tersebut bukan karyawan yang terdaftar di cabang toko ini.',
+                'message' => 'Kasir tersebut bukan petugas dari cabang toko ini maupun kasir dalam area yang sama.',
             ];
         }
 

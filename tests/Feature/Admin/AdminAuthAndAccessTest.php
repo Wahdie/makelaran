@@ -151,12 +151,12 @@ class AdminAuthAndAccessTest extends TestCase
 
         $service = app(AdminAccessService::class);
 
-        // Dengan link nyata yang dimiliki user lewat role_detail -> diizinkan
-        config(['makelaran.admin_access_link' => $fixture['link_name']]);
+        // Dengan link nyata yang dimiliki user lewat role_detail -> diizinkan (Super Admin)
+        config(['makelaran.super_admin_link' => $fixture['link_name']]);
         $this->assertTrue($service->hasAccess($fixture['user'], true));
 
         // Dengan link yang tidak dimiliki user -> ditolak
-        config(['makelaran.admin_access_link' => '__nonexistent_makelaran_link_xyz__']);
+        config(['makelaran.super_admin_link' => '__nonexistent_makelaran_link_xyz__']);
         $this->assertFalse($service->hasAccess($fixture['user'], true));
     }
 
@@ -168,7 +168,7 @@ class AdminAuthAndAccessTest extends TestCase
         }
 
         $service = app(AdminAccessService::class);
-        config(['makelaran.admin_access_link' => $fixture['link_name']]);
+        config(['makelaran.super_admin_link' => $fixture['link_name']]);
 
         $this->assertTrue($service->hasAccess($fixture['user'], true));
     }
@@ -186,7 +186,10 @@ class AdminAuthAndAccessTest extends TestCase
         }
 
         RateLimiter::clear('admin_login:'.strtolower((string) $activeUser->nip));
-        config(['makelaran.admin_access_link' => '__nonexistent_makelaran_link_xyz__']);
+        config([
+            'makelaran.super_admin_link' => '__nonexistent_makelaran_link_xyz__',
+            'makelaran.area_manager_link' => '__nonexistent_makelaran_area_mgr_xyz__',
+        ]);
 
         // 1. Percobaan login via halaman login bersama (/login) ditolak
         $loginResponse = $this->post(route('login'), [
@@ -238,7 +241,7 @@ class AdminAuthAndAccessTest extends TestCase
         }
 
         RateLimiter::clear('admin_login:'.strtolower((string) $user->nip));
-        config(['makelaran.admin_access_link' => $fixture['link_name']]);
+        config(['makelaran.super_admin_link' => $fixture['link_name']]);
 
         // Login admin memakai halaman login yang sama dengan toko (/login)
         $loginResponse = $this->post(route('login'), [
@@ -279,6 +282,8 @@ class AdminAuthAndAccessTest extends TestCase
         $mock = Mockery::mock(AdminAccessService::class);
         $mock->shouldReceive('hasAccess')->once()->andReturn(true);
         $mock->shouldReceive('hasAccess')->once()->andReturn(false);
+        $mock->shouldReceive('isSuperAdmin')->andReturn(false);
+        $mock->shouldReceive('isAreaManager')->andReturn(false);
         $mock->shouldReceive('clearCache')->once()->with((int) $user->id);
         $this->app->instance(AdminAccessService::class, $mock);
 
@@ -391,7 +396,7 @@ class AdminAuthAndAccessTest extends TestCase
         }
 
         $service = app(AdminAccessService::class);
-        config(['makelaran.admin_access_link' => $fixture['link_name']]);
+        config(['makelaran.super_admin_link' => $fixture['link_name']]);
 
         // Panggilan pertama mengisi cache
         $this->assertTrue($service->hasAccess($fixture['user']));

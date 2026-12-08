@@ -64,9 +64,9 @@ class DetailItemPenjualanSheet implements FromArray, ShouldAutoSize, WithStyles,
             [
                 'Tanggal',
                 'Kode Nota',
+                'Kode Barang',
                 'Nama Barang',
                 'Qty',
-                'Satuan',
                 'Harga Satuan (Rp)',
                 'Total (Rp)',
             ],
@@ -99,9 +99,9 @@ class DetailItemPenjualanSheet implements FromArray, ShouldAutoSize, WithStyles,
             $rows[] = [
                 Carbon::parse($tgl)->format('d/m/Y'),
                 $item->notaPenjualan?->kode_nota ?? '-',
+                $item->kode_barang ?: '-',
                 $item->nama_barang,
                 (float) $item->qty,
-                $item->satuan,
                 (float) $item->harga_satuan,
                 (float) $item->total,
             ];
@@ -112,8 +112,8 @@ class DetailItemPenjualanSheet implements FromArray, ShouldAutoSize, WithStyles,
             'TOTAL',
             '',
             '',
-            $sumQty,
             '',
+            $sumQty,
             '',
             $sumTotal,
         ];
@@ -160,9 +160,8 @@ class DetailItemPenjualanSheet implements FromArray, ShouldAutoSize, WithStyles,
                 ->setFormatCode('#,##0');
 
             // Alignment
-            $sheet->getStyle('A6:B'.$lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle('D6:D'.$lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $sheet->getStyle('E6:E'.$lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('A6:C'.$lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('E6:E'.$lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $sheet->getStyle('F6:G'.$lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 
             // Style Baris TOTAL di akhir

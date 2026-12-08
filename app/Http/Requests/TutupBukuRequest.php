@@ -25,7 +25,6 @@ class TutupBukuRequest extends FormRequest
         return [
             'nip' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'notes' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

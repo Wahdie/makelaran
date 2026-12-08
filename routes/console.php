@@ -1,14 +1,10 @@
 <?php
 
-// use Illuminate\Foundation\Inspiring;
-// use Illuminate\Support\Facades\Artisan;
-// use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schedule;
 
-// Artisan::command('inspire', function () {
-//     $this->comment(Inspiring::quote());
-// })->purpose('Display an inspiring quote');
-
-// Schedule::command('makelaran:sync-days')
-//     ->dailyAt('00:05')
-//     ->name('makelaran-sync-daily-reports')
-//     ->withoutOverlapping();
+// Pastikan setiap hari seluruh toko aktif memiliki record laporan_harian hari berjalan
+// walaupun web belum dibuka oleh kasir, sehingga dapat ditutup buku & dipantau di Monitoring Tutup Buku.
+Schedule::command('makelaran:sync-days')
+    ->dailyAt('00:05')
+    ->name('makelaran-sync-daily-reports')
+    ->withoutOverlapping();

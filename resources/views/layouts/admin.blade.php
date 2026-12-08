@@ -353,9 +353,7 @@
         $adminUser = auth('admin')->user();
         $navQuery = $filters['query_params'] ?? [];
         $laporanNavQuery = array_filter([
-            'areas' => ! empty($filters['areas']) ? $filters['areas'] : null,
-            'stores' => ! empty($filters['stores']) ? $filters['stores'] : null,
-            'status' => ! empty($filters['status']) && $filters['status'] !== 'all' ? $filters['status'] : null,
+            'bulan' => isset($month['bulan_param']) ? $month['bulan_param'] : request()->query('bulan'),
         ]);
         $tutupBukuNavQuery = array_filter([
             'areas' => ! empty($filters['areas']) ? $filters['areas'] : null,
@@ -381,8 +379,15 @@
         <aside id="adminSidebar"
                class="fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 -translate-x-full flex-col border-r border-zinc-200 bg-white transition-transform duration-200 ease-out dark:border-[#1e2433] dark:bg-[#0f131c] lg:sticky lg:top-0 lg:z-30 lg:translate-x-0">
             {{-- Brand Header dengan logowawawa.png --}}
+            @php
+                $navCaps = $adminNavCaps ?? ['can_admin' => true, 'is_super_admin' => false, 'is_area_manager' => false];
+                $canAdminNav = (bool) ($navCaps['can_admin'] ?? false);
+                $isSuperAdminNav = (bool) ($navCaps['is_super_admin'] ?? false);
+                $isAreaManagerNav = (bool) ($navCaps['is_area_manager'] ?? false);
+                $brandHomeUrl = $canAdminNav ? route('admin.dashboard', $navQuery) : route('admin.setoran.index', $laporanNavQuery);
+            @endphp
             <div class="flex h-16 items-center justify-between gap-2 border-b border-zinc-200/80 px-4 dark:border-white/8">
-                <a href="{{ route('admin.dashboard', $navQuery) }}" class="flex items-center gap-3 min-w-0">
+                <a href="{{ $brandHomeUrl }}" class="flex items-center gap-3 min-w-0">
                     <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-300/80 bg-[#FEE600] p-1">
                         <img src="{{ asset('images/logowawawa.png') }}" alt="Warna Abadi" class="h-full w-full object-contain">
                     </div>
@@ -406,50 +411,93 @@
 
             {{-- Menu Navigasi --}}
             <nav class="flex-1 overflow-y-auto px-3 py-4">
-                <div class="px-2.5 pb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                    Monitoring lintas toko
-                </div>
-
                 @php
                     $isDashboard = request()->routeIs('admin.dashboard');
                     $isLaporan = request()->routeIs('admin.laporan.*');
                     $isTutupBuku = request()->routeIs('admin.tutup-buku.*');
                     $isRekap = request()->routeIs('admin.rekap.*');
+                    $isSetoranKa = request()->routeIs('admin.setoran.index');
+                    $isSetoranMon = request()->routeIs('admin.setoran.monitoring');
+                    $isScanner = request()->routeIs('admin.scanner.*');
                 @endphp
 
-                <div class="space-y-1">
-                    <a href="{{ route('admin.dashboard', $navQuery) }}"
-                       class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isDashboard ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
-                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                        </svg>
-                        <span>Ringkasan</span>
-                    </a>
+                @if($canAdminNav)
+                    <div class="px-2.5 pb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Monitoring lintas toko
+                    </div>
 
-                    <a href="{{ route('admin.laporan.index', $laporanNavQuery) }}"
-                       class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isLaporan ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
-                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                        </svg>
-                        <span>Laporan harian</span>
-                    </a>
-                    
-                    <a href="{{ route('admin.rekap.index', $rekapNavQuery) }}"
-                       class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isRekap ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
-                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
-                        </svg>
-                        <span>Rekap bulanan</span>
-                    </a>
+                    <div class="space-y-1">
+                        <a href="{{ route('admin.dashboard', $navQuery) }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isDashboard ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                            </svg>
+                            <span>Ringkasan</span>
+                        </a>
 
-                    <a href="{{ route('admin.tutup-buku.index', $tutupBukuNavQuery) }}"
-                       class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isTutupBuku ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
-                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        <span>Monitoring tutup buku</span>
-                    </a>
-                </div>
+                        <a href="{{ route('admin.laporan.index', $laporanNavQuery) }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isLaporan ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span>Laporan harian</span>
+                        </a>
+
+                        <a href="{{ route('admin.rekap.index', $rekapNavQuery) }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isRekap ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                            </svg>
+                            <span>Rekap bulanan</span>
+                        </a>
+
+                        <a href="{{ route('admin.tutup-buku.index', $tutupBukuNavQuery) }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isTutupBuku ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Monitoring tutup laporan</span>
+                        </a>
+                    </div>
+                @endif
+
+                @if($isSuperAdminNav)
+                    <div class="mt-5 px-2.5 pb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Super Admin (HO)
+                    </div>
+                    <div class="space-y-1">
+                        <a href="{{ route('admin.scanner.index') }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isScanner ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                            </svg>
+                            <span>Scanner</span>
+                        </a>
+
+                        <a href="{{ route('admin.setoran.monitoring', $laporanNavQuery) }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isSetoranMon ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Monitoring Setoran Laba</span>
+                        </a>
+                    </div>
+                @endif
+
+                @if($isAreaManagerNav)
+                    <div class="{{ $canAdminNav ? 'mt-5' : '' }} px-2.5 pb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Approval Area Manager
+                    </div>
+                    <div class="space-y-1">
+                        <a href="{{ route('admin.setoran.index', $laporanNavQuery) }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isSetoranKa ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                            <span>Setoran Laba</span>
+                        </a>
+                    </div>
+                @endif
             </nav>
 
             {{-- Footer Akun Admin & Keluar --}}

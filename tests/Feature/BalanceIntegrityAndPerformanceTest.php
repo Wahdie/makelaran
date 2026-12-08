@@ -5,10 +5,16 @@ namespace Tests\Feature;
 use App\Models\LaporanHarian;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class BalanceIntegrityAndPerformanceTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    /** @var array<int, string> */
+    protected array $connectionsToTransact = ['db_makelaran'];
+
     protected function getTestUser(): ?User
     {
         return User::first();
@@ -27,6 +33,11 @@ class BalanceIntegrityAndPerformanceTest extends TestCase
         LaporanHarian::where('kode_toko', $kodeToko)
             ->whereIn('tanggal', ['2026-09-01', '2026-09-02', '2026-09-03'])
             ->delete();
+
+        // Pastikan tidak ada laporan sebelumnya yang memblokir tanggal uji (A12)
+        LaporanHarian::where('kode_toko', $kodeToko)
+            ->where('tanggal', '<', '2026-09-01')
+            ->update(['status' => 'closed']);
 
         // Hari 1: Saldo awal 100.000, tambahan modal 0 -> Saldo akhir 100.000
         $day1 = LaporanHarian::create([
@@ -58,8 +69,10 @@ class BalanceIntegrityAndPerformanceTest extends TestCase
             'status' => 'open',
         ]);
 
+        $this->travelTo(Carbon::parse('2026-09-01 10:00:00'));
+
         try {
-            // Ubah modal di Hari 1: Tambahkan modal 50.000
+            // Ubah modal di Hari 1 (hari ini dalam konteks uji): Tambahkan modal 50.000
             $response = $this->actingAs($user, 'makelaran')
                 ->withSession(['kode_toko' => $kodeToko])
                 ->postJson(route('harian.field'), [
@@ -76,6 +89,7 @@ class BalanceIntegrityAndPerformanceTest extends TestCase
             $this->assertEquals(150000, (float) $day2->fresh()->saldo_awal);
             $this->assertEquals(150000, (float) $day3->fresh()->saldo_awal);
         } finally {
+            $this->travelBack();
             $day1->delete();
             $day2->delete();
             $day3->delete();
@@ -162,11 +176,15 @@ class BalanceIntegrityAndPerformanceTest extends TestCase
         }
 
         $tanggal = now()->format('Y-m-d');
+        LaporanHarian::where('kode_toko', $user->kode_toko)
+            ->where('tanggal', '<', $tanggal)
+            ->update(['status' => 'closed']);
+
         $laporan = LaporanHarian::firstOrCreate(
             ['tanggal' => $tanggal, 'kode_toko' => $user->kode_toko],
             ['saldo_awal' => 500000, 'status' => 'open']
         );
-        $laporan->update(['status' => 'open']);
+        $laporan->update(['status' => 'open', 'hq_approved_at' => null]);
 
         $response = $this->actingAs($user, 'makelaran')
             ->withSession(['kode_toko' => $user->kode_toko])

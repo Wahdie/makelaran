@@ -21,16 +21,22 @@
             <div>
                 <div class="flex flex-wrap items-center gap-3">
                     <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Detail Transaksi Harian</h1>
-                    @if($laporan->isClosed())
+                    @if($laporan->isHqApproved())
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400"
+                              title="Disetujui Pusat oleh {{ $laporan->hq_approved_name ?? '-' }} pada {{ $laporan->hq_approved_at ? $laporan->hq_approved_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}">
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
+                            Laporan Selesai
+                        </span>
+                    @elseif($laporan->isClosed())
                         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400"
                               title="Ditutup oleh {{ $laporan->closed_by_name ?? $laporan->closed_by_nip }} pada {{ $laporan->closed_at ? $laporan->closed_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}">
                             <span class="h-1.5 w-1.5 rounded-full bg-red-600 dark:bg-red-400"></span>
-                            Tutup buku
+                            Tutup Laporan
                         </span>
                     @else
                         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
-                            Buku terbuka
+                            Open
                         </span>
                     @endif
                 </div>
@@ -50,14 +56,6 @@
                     </svg>
                     Export Excel harian
                 </a>
-
-                <button type="button" onclick="window.open('/harian/print?tanggal={{ $tanggalParsed }}', '_blank')"
-                        class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5">
-                    <svg class="h-4 w-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                    </svg>
-                    Print
-                </button>
 
                 <a href="{{ route('harian.index', ['tanggal' => $tanggalParsed]) }}"
                    class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#085041]">
@@ -180,8 +178,7 @@
                             <th class="px-3 py-2.5 font-medium">Kode nota</th>
                             <th class="px-3 py-2.5 text-center font-medium">Item</th>
                             <th class="px-3 py-2.5 text-right font-medium">Total</th>
-                            <th class="w-24 px-3 py-2.5 text-center font-medium">Status</th>
-                            <th class="w-16 px-3 py-2.5 text-center font-medium no-print">Aksi</th>
+                            <th class="w-36 px-3 py-2.5 text-center font-medium no-print">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-zinc-200 tabular-nums dark:divide-[#1e2433]">
@@ -193,29 +190,29 @@
                                 <td class="whitespace-nowrap px-3 py-2.5 text-right font-medium text-zinc-900 dark:text-zinc-100">
                                     Rp {{ number_format($nota->total, 0, ',', '.') }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center">
-                                    @if($nota->status === 'approved')
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-[#0F6E56] dark:bg-emerald-400"></span>
-                                            Approved
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                                            Pending
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="px-3 py-2.5 text-center no-print">
-                                    <button type="button" onclick="openDetailNota({{ $nota->id }})"
-                                            class="inline-flex h-7 items-center rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:text-emerald-400">
-                                        Detail
-                                    </button>
+                                <td class="whitespace-nowrap px-3 py-2.5 text-center no-print">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <form action="{{ route('nota.print', $nota->id) }}" method="POST" target="_blank" class="inline">
+                                            @csrf
+                                            <button type="submit"
+                                                    title="Cetak Nota {{ $nota->kode_nota }}"
+                                                    class="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:border-[#0F6E56] hover:bg-[#0F6E56]/5 hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:text-emerald-400">
+                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                                </svg>
+                                                Cetak
+                                            </button>
+                                        </form>
+                                        <button type="button" onclick="openDetailNota({{ $nota->id }})"
+                                                class="inline-flex h-7 items-center rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:border-[#0F6E56] hover:text-[#0F6E56] cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:border-emerald-500 dark:hover:text-emerald-400">
+                                            Detail
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-8 text-center text-zinc-500 dark:text-zinc-400">
+                                <td colspan="5" class="px-4 py-8 text-center text-zinc-500 dark:text-zinc-400">
                                     Tidak ada nota penjualan pada tanggal ini
                                 </td>
                             </tr>
@@ -227,7 +224,7 @@
                             <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">
                                 Rp {{ number_format($totalPenjualan, 0, ',', '.') }}
                             </td>
-                            <td colspan="2"></td>
+                            <td></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -517,24 +514,28 @@
                 document.getElementById('detail_sales').innerText = data.sales || '-';
                 document.getElementById('detail_kepala_toko').innerText = data.kepala_toko || '-';
 
-                const badge = document.getElementById('detail_status_badge');
-                if (data.status === 'approved') {
-                    badge.innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-[#E1F5EE] text-[#0F6E56] border border-[#5DCAA5]">Approved</span>`;
-                } else {
-                    badge.innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">Pending</span>`;
-                }
-
                 const tbody = document.getElementById('detail_items_body');
                 tbody.innerHTML = '';
                 data.items.forEach(item => {
                     const tr = document.createElement('tr');
                     tr.className = 'border-b border-gray-100 hover:bg-gray-50';
-                    tr.innerHTML = `
-                        <td class="py-2 px-3 font-medium text-gray-900">${item.nama_barang}</td>
-                        <td class="py-2 px-3 text-center text-gray-600">${parseFloat(item.qty).toLocaleString('id-ID')} ${item.satuan || ''}</td>
-                        <td class="py-2 px-3 text-right text-gray-700">Rp ${parseFloat(item.harga_satuan).toLocaleString('id-ID')}</td>
-                        <td class="py-2 px-3 text-right font-medium text-gray-900">Rp ${parseFloat(item.total).toLocaleString('id-ID')}</td>
-                    `;
+                    const tdName = document.createElement('td');
+                    tdName.className = 'py-2 px-3 font-medium text-gray-900';
+                    tdName.textContent = item.display_nama || (item.kode_barang ? `${item.kode_barang} - ${item.nama_barang}` : item.nama_barang);
+
+                    const tdQty = document.createElement('td');
+                    tdQty.className = 'py-2 px-3 text-center text-gray-600';
+                    tdQty.textContent = parseFloat(item.qty).toLocaleString('id-ID');
+
+                    const tdHarga = document.createElement('td');
+                    tdHarga.className = 'py-2 px-3 text-right text-gray-700';
+                    tdHarga.textContent = `Rp ${parseFloat(item.harga_satuan).toLocaleString('id-ID')}`;
+
+                    const tdTotal = document.createElement('td');
+                    tdTotal.className = 'py-2 px-3 text-right font-medium text-gray-900';
+                    tdTotal.textContent = `Rp ${parseFloat(item.total).toLocaleString('id-ID')}`;
+
+                    tr.append(tdName, tdQty, tdHarga, tdTotal);
                     tbody.appendChild(tr);
                 });
 

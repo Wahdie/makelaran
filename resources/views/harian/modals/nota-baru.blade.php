@@ -31,19 +31,15 @@
                         </label>
                         <select id="nota_kasir" class="select2-petugas w-full" data-placeholder="-- Pilih Kasir --">
                             <option value="">-- Pilih Kasir --</option>
-                            @if(isset($kasirUsers) && count($kasirUsers) > 0)
-                                @foreach($kasirUsers as $userKasir)
-                                    <option value="{{ $userKasir->nama }}" {{ (isset($defaultKasir) && $defaultKasir == $userKasir->nama) ? 'selected' : '' }}>
-                                        {{ $userKasir->nip }} - {{ $userKasir->nama }} {{ $userKasir->panggilan ? '('.$userKasir->panggilan.')' : '' }} ({{ $userKasir->nama_jabatan ?? 'Kasir' }})
-                                    </option>
-                                @endforeach
-                            @elseif(isset($staffUsers))
-                                @foreach($staffUsers as $staff)
-                                    <option value="{{ $staff->nama }}" {{ (isset($defaultKasir) && $defaultKasir == $staff->nama) ? 'selected' : '' }}>
-                                        {{ $staff->nip }} - {{ $staff->nama }} {{ $staff->panggilan ? '('.$staff->panggilan.')' : '' }}
-                                    </option>
-                                @endforeach
-                            @endif
+                            @foreach($kasirGroups ?? [] as $group)
+                                <optgroup label="{{ $group['label'] }}">
+                                    @foreach($group['users'] as $userKasir)
+                                        <option value="{{ $userKasir['nama'] }}">
+                                            {{ $userKasir['nip'] }} - {{ $userKasir['nama'] }}{{ !empty($userKasir['panggilan']) ? ' ('.$userKasir['panggilan'].')' : '' }} ({{ $userKasir['nama_jabatan'] ?: 'Kasir' }})
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
                         </select>
                     </div>
 
@@ -54,19 +50,15 @@
                         </label>
                         <select id="nota_sales" class="select2-petugas w-full" data-placeholder="-- Pilih User Sales --">
                             <option value="">-- Pilih User Sales --</option>
-                            @if(isset($salesUsers) && count($salesUsers) > 0)
-                                @foreach($salesUsers as $userSales)
-                                    <option value="{{ $userSales->nama }}">
-                                        {{ $userSales->nip }} - {{ $userSales->nama }} {{ $userSales->panggilan ? '('.$userSales->panggilan.')' : '' }} ({{ $userSales->nama_jabatan ?? 'Sales' }})
-                                    </option>
-                                @endforeach
-                            @elseif(isset($staffUsers))
-                                @foreach($staffUsers as $staff)
-                                    <option value="{{ $staff->nama }}">
-                                        {{ $staff->nip }} - {{ $staff->nama }} {{ $staff->panggilan ? '('.$staff->panggilan.')' : '' }}
-                                    </option>
-                                @endforeach
-                            @endif
+                            @foreach($salesGroups ?? [] as $group)
+                                <optgroup label="{{ $group['label'] }}">
+                                    @foreach($group['users'] as $userSales)
+                                        <option value="{{ $userSales['nama'] }}">
+                                            {{ $userSales['nip'] }} - {{ $userSales['nama'] }}{{ !empty($userSales['panggilan']) ? ' ('.$userSales['panggilan'].')' : '' }} ({{ $userSales['nama_jabatan'] ?: 'Sales' }})
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
                         </select>
                     </div>
                 </div>
@@ -83,24 +75,15 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                     <!-- Barang Select2 Search & Autocomplete -->
-                    <div class="md:col-span-5">
+                    <div class="md:col-span-7">
                         <label class="block text-xs font-medium text-gray-700 mb-1">
                             Barang (Max: 50 Karakter) <span class="text-red-500">*</span>
                         </label>
-                        <select id="select_nama_barang" class="w-full" data-placeholder="Cari atau ketik nama barang..."></select>
-                    </div>
-
-                    <!-- Satuan -->
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-medium text-gray-700 mb-1">
-                            Satuan
-                        </label>
-                        <input type="text" id="input_satuan" value="Unit"
-                               class="w-full bg-white border border-gray-300 rounded-md px-3 py-1.5 text-xs text-gray-800 font-medium focus:ring-1 focus:ring-[#0F6E56]">
+                        <select id="select_nama_barang" class="w-full" data-placeholder="Cari kode / nama barang atau ketik bebas..."></select>
                     </div>
 
                     <!-- QTY -->
-                    <div class="md:col-span-1">
+                    <div class="md:col-span-2">
                         <label class="block text-xs font-medium text-gray-700 mb-1">
                             QTY
                         </label>
@@ -111,22 +94,11 @@
                     </div>
 
                     <!-- Harga -->
-                    <div class="md:col-span-2">
+                    <div class="md:col-span-3">
                         <label class="block text-xs font-medium text-gray-700 mb-1">
                             Harga (Rp)
                         </label>
                         <input type="text" inputmode="numeric" autocomplete="off" id="input_harga_satuan" value="" placeholder="0"
-                               class="w-full bg-white border border-gray-300 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-800 focus:ring-1 focus:ring-[#0F6E56] tabular-nums"
-                               onfocus="this.select()"
-                               oninput="formatCurrencyInput(this, false); calculateItemTotal()">
-                    </div>
-
-                    <!-- Diskon -->
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-medium text-gray-700 mb-1">
-                            Diskon (Rp)
-                        </label>
-                        <input type="text" inputmode="numeric" autocomplete="off" id="input_diskon" value="" placeholder="0"
                                class="w-full bg-white border border-gray-300 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-800 focus:ring-1 focus:ring-[#0F6E56] tabular-nums"
                                onfocus="this.select()"
                                oninput="formatCurrencyInput(this, false); calculateItemTotal()">
@@ -181,8 +153,7 @@
                                 <th class="py-2.5 px-3 w-10 text-center">NO</th>
                                 <th class="py-2.5 px-3">BARANG</th>
                                 <th class="py-2.5 px-3 text-center w-20">JUMLAH</th>
-                                <th class="py-2.5 px-3 text-right w-24">HARGA</th>
-                                <th class="py-2.5 px-3 text-right w-24">DISKON</th>
+                                <th class="py-2.5 px-3 text-right w-28">HARGA</th>
                                 <th class="py-2.5 px-3 text-right w-28">TOTAL</th>
                                 <th class="py-2.5 px-3 w-40">MIXING</th>
                                 <th class="py-2.5 px-3 text-center w-12">#</th>
@@ -190,7 +161,7 @@
                         </thead>
                         <tbody id="nota_items_table_body" class="divide-y divide-gray-100 bg-white">
                             <tr id="empty_nota_row">
-                                <td colspan="8" class="py-8 text-center text-gray-400 italic">
+                                <td colspan="7" class="py-8 text-center text-gray-400 italic">
                                     No data available in table
                                 </td>
                             </tr>

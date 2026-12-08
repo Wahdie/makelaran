@@ -6,6 +6,8 @@ use App\Models\LaporanHarian;
 
 class DocumentSecurityService
 {
+    public const QR_PAYLOAD_PREFIX = 'MKLR1';
+
     /**
      * Ambil kunci rahasia untuk menandatangani dokumen (DOCUMENT_SIGNING_KEY dengan fallback ke APP_KEY).
      */
@@ -20,7 +22,7 @@ class DocumentSecurityService
     }
 
     /**
-     * Buat token tanda tangan digital HMAC untuk memvalidasi keaslian dokumen.
+     * Buat token tanda tangan digital HMAC 128-bit (32 hex) yang mengikat ID, kode_toko, tanggal, dan closed_at.
      */
     public static function generateVerificationToken(LaporanHarian $laporan): string
     {
@@ -34,7 +36,7 @@ class DocumentSecurityService
     }
 
     /**
-     * Verifikasi keaslian token yang dikirim dari scan QR.
+     * Verifikasi keaslian token yang dikirim dari scan QR memakai perbandingan timing-safe `hash_equals`.
      */
     public static function verifyToken(LaporanHarian $laporan, ?string $token): bool
     {
@@ -45,6 +47,65 @@ class DocumentSecurityService
         $expected = self::generateVerificationToken($laporan);
 
         return hash_equals($expected, $token);
+    }
+
+    /**
+     * Buat payload QR ringkas non-URL (tidak bergantung APP_URL) untuk Scanner HO: `MKLR1|{id}|{token}`.
+     */
+    public static function generateQrPayload(LaporanHarian $laporan): string
+    {
+        return self::QR_PAYLOAD_PREFIX.'|'.$laporan->id.'|'.self::generateVerificationToken($laporan);
+    }
+
+    /**
+     * Parse payload QR hasil scan kamera / scanner USB / input manual.
+     *
+     * Mendukung:
+     * 1. Format baru ringkas non-URL: `MKLR1|{id}|{token}`
+     * 2. Format URL lama cetakan masa UAT: `https://.../verifikasi/laporan/{id}?token={token}` atau `/verifikasi/laporan/{id}?token={token}`
+     *
+     * @return array{id: int, token: string, format: 'compact'|'legacy_url'}|null
+     */
+    public static function parseQrPayload(?string $rawPayload): ?array
+    {
+        $raw = trim((string) ($rawPayload ?? ''));
+        if ($raw === '' || strlen($raw) > 512) {
+            return null;
+        }
+
+        // 1. Format ringkas baru: MKLR1|{id}|{token}
+        if (preg_match('/^MKLR1\|(\d+)\|([a-fA-F0-9]{16,64})$/', $raw, $matches)) {
+            $id = (int) $matches[1];
+            if ($id > 0) {
+                return [
+                    'id' => $id,
+                    'token' => strtolower($matches[2]),
+                    'format' => 'compact',
+                ];
+            }
+        }
+
+        // 2. Format URL lama (kompatibilitas cetakan masa UAT): .../verifikasi/laporan/{id}?token={token}
+        $parsedUrl = parse_url($raw);
+        if (is_array($parsedUrl) && ! empty($parsedUrl['path']) && ! empty($parsedUrl['query'])) {
+            if (preg_match('#/verifikasi/laporan/(\d+)/?$#', (string) $parsedUrl['path'], $pathMatches)) {
+                parse_str((string) $parsedUrl['query'], $queryParams);
+                $token = isset($queryParams['token']) && is_string($queryParams['token'])
+                    ? trim($queryParams['token'])
+                    : '';
+
+                $id = (int) $pathMatches[1];
+                if ($id > 0 && preg_match('/^[a-fA-F0-9]{16,64}$/', $token)) {
+                    return [
+                        'id' => $id,
+                        'token' => strtolower($token),
+                        'format' => 'legacy_url',
+                    ];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -60,7 +121,7 @@ class DocumentSecurityService
     }
 
     /**
-     * Samarkan NIP untuk tampilan publik / struk cetak (misal: 12***89).
+     * Samarkan NIP untuk tampilan admin / log (misal: 12***89).
      */
     public static function maskNip(?string $nip): string
     {

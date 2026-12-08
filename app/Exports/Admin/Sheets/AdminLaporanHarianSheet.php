@@ -78,7 +78,7 @@ class AdminLaporanHarianSheet implements FromArray, ShouldAutoSize, WithStrictNu
                 (float) $item['setor_modal_mkl'],
                 (float) $item['pembulatan'],
                 (float) $item['saldo_akhir'],
-                $item['status'] === 'closed' ? 'Closed' : 'Open',
+                ! empty($item['is_hq_approved']) ? 'Laporan Selesai' : ($item['status'] === 'closed' ? 'Tutup Laporan' : 'Open'),
                 $item['closed_by_name'] ?: '-',
             ];
         }
