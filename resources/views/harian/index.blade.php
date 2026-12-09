@@ -119,7 +119,7 @@
                     @elseif($laporan->isClosed() && $laporan->hasSetorLaba() && !$laporan->isSetorLabaApproved())
                         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-400">
                             <span class="h-1.5 w-1.5 rounded-full bg-sky-600 dark:bg-sky-400"></span>
-                            Menunggu Area Manager
+                            Menunggu Admin Area
                         </span>
                     @elseif($laporan->isClosed())
                         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
@@ -524,7 +524,7 @@
                         <span class="font-medium text-zinc-800 dark:text-zinc-200">Setor laba makelar</span>
                         @if($setorStatus === 'approved')
                             <span class="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
-                                Disetujui Area Manager
+                                Disetujui Admin Area
                             </span>
                         @elseif($setorStatus === 'rejected')
                             <span class="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">
@@ -532,7 +532,7 @@
                             </span>
                         @elseif($setorStatus === 'pending')
                             <span class="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">
-                                Menunggu Area Manager
+                                Menunggu Admin Area
                             </span>
                         @endif
                     </div>
@@ -564,7 +564,7 @@
                 @if($setorStatus === 'rejected' && $setoranLabaApproval)
                     <div class="flex flex-col justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 sm:flex-row sm:items-center dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-200">
                         <div>
-                            <span class="font-semibold">Alasan penolakan Area Manager ({{ $setoranLabaApproval->decided_name }}):</span>
+                            <span class="font-semibold">Alasan penolakan Admin Area ({{ $setoranLabaApproval->decided_name }}):</span>
                             <span>{{ $setoranLabaApproval->alasan_tolak }}</span>
                         </div>
                         @if($canAjukanUlangSetoran)
@@ -1584,21 +1584,47 @@
                         q: params.term || ''
                     };
                 },
+                transport: function (params, success, failure) {
+                    const req = jQuery.ajax(params);
+                    req.then(success);
+                    req.fail(function (jqXHR, textStatus) {
+                        // Jika endpoint/Portal gagal merespons, tetap kembalikan array kosong agar input bebas (tags) tetap lancar
+                        if (textStatus === 'abort') {
+                            failure();
+                            return;
+                        }
+                        success([]);
+                    });
+                    return req;
+                },
                 processResults: function (data) {
+                    const list = Array.isArray(data) ? data : [];
                     return {
-                        results: data.map(function(item) {
+                        results: list.map(function(item) {
                             const kode = (item.kode_barang || '').trim();
                             const nama = (item.nama_barang || '').trim();
                             return {
                                 id: kode ? `${kode}|||${nama}` : nama,
                                 text: kode ? `${kode} - ${nama}` : nama,
                                 kode_barang: kode || null,
-                                nama_barang: nama
+                                nama_barang: nama,
+                                source: item.source || (kode ? 'tmabrg' : 'local')
                             };
                         })
                     };
                 },
                 cache: true
+            },
+            templateResult: function (item) {
+                if (item.loading) return item.text;
+                const $row = jQuery('<div class="flex items-center justify-between gap-2"></div>');
+                $row.append(jQuery('<span class="truncate"></span>').text(item.text || ''));
+                if (item.source === 'barkos') {
+                    $row.append(jQuery('<span class="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-[#0F6E56]">Barkos</span>'));
+                } else if (item.isCustomTag) {
+                    $row.append(jQuery('<span class="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">Ketik baru</span>'));
+                }
+                return $row;
             },
             minimumInputLength: 0
         });
@@ -2156,10 +2182,16 @@
             }
         };
 
+        const kasirSelect = document.getElementById('nota_kasir');
+        const kasirNip = (window.jQuery
+            ? $('#nota_kasir option:selected').data('nip')
+            : kasirSelect?.options?.[kasirSelect.selectedIndex]?.dataset?.nip) || null;
+
         const payload = {
             laporan_harian_id: {{ $laporan->id ?? 0 }},
             items: tempNotaItems,
             kasir: kasir,
+            kasir_nip: kasirNip ? String(kasirNip).trim() : null,
             sales: sales,
             bayar_nominal: bayarNominal,
             kembalian: kembalianNominal,
@@ -2341,7 +2373,7 @@
                 editHint.textContent = 'Bilangan bulat antara -99 sampai 99 (maks. 2 digit).';
                 editHint.classList.remove('hidden');
             } else if (isSetorLaba) {
-                editHint.textContent = 'Bilangan bulat positif atau negatif (contoh -50.000 khusus koreksi kelebihan setor bulan lalu). Setiap setoran/koreksi melewati persetujuan Area Manager.';
+                editHint.textContent = 'Bilangan bulat positif atau negatif (contoh -50.000 khusus koreksi kelebihan setor bulan lalu). Setiap setoran/koreksi melewati persetujuan Admin Area.';
                 editHint.classList.remove('hidden');
             } else {
                 editHint.textContent = '';

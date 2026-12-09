@@ -173,7 +173,7 @@ class HariNihilScanHoFlowTest extends TestCase
         $accessMock = Mockery::mock(AdminAccessService::class);
         $accessMock->shouldReceive('hasAccess')->andReturn(true);
         $accessMock->shouldReceive('isSuperAdmin')->andReturn(true);
-        $accessMock->shouldReceive('isAreaManager')->andReturn(false);
+        $accessMock->shouldReceive('isAdminArea')->andReturn(false);
         $accessMock->shouldReceive('clearCache')->andReturnNull();
         $this->app->instance(AdminAccessService::class, $accessMock);
 

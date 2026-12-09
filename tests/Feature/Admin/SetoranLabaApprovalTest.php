@@ -8,11 +8,10 @@ use App\Models\LaporanHarian;
 use App\Models\SetoranLabaApproval;
 use App\Models\User;
 use App\Services\Admin\AdminAccessService;
-use App\Services\Admin\KepalaAreaScopeService;
+use App\Services\Admin\AdminAreaScopeService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
@@ -25,44 +24,60 @@ class SetoranLabaApprovalTest extends TestCase
     protected array $connectionsToTransact = ['db_makelaran'];
 
     /**
-     * Ambil 2 Kepala Area nyata berbeda dari db_wamb (`store.kpl_area_jnr`) beserta 1 toko aktif masing-masing.
+     * Ambil 2 Admin Area nyata (Staff / Kepala Admin pada Departemen Area dengan sub_departemen `ADMA-*`)
+     * dengan cakupan area berbeda & tidak saling tumpang tindih.
      *
-     * @return array{ka1: AdminUser, store1: array<string, mixed>, ka2: AdminUser, store2: array<string, mixed>}|null
+     * @return array{admin1: AdminUser, scope1: array<string, mixed>, store1: array<string, mixed>, admin2: AdminUser, scope2: array<string, mixed>, store2: array<string, mixed>}|null
      */
-    protected function getTwoDistinctKepalaAreas(): ?array
+    protected function getTwoDistinctAdminAreas(): ?array
     {
-        $nips = DB::connection('db_wamb')
-            ->table('store')
-            ->where('status', 1)
-            ->where('hapus', 1)
+        $deptId = (int) config('makelaran.admin_area_departemen_id', 21);
+        $jabatanIds = (array) config('makelaran.admin_area_jabatan_ids', [6, 18]);
+
+        $candidates = AdminUser::where('status', 2)
+            ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
             ->whereNull('deleted_at')
-            ->where('status_toko', 1)
-            ->whereNotNull('kpl_area_jnr')
-            ->where('kpl_area_jnr', '!=', '')
-            ->distinct()
-            ->pluck('kpl_area_jnr')
-            ->values();
+            ->where('id_departemen', $deptId)
+            ->whereIn('id_jabatan', $jabatanIds)
+            ->whereNotNull('id_sub_departemen')
+            ->orderBy('id_sub_departemen')
+            ->orderBy('id')
+            ->get();
 
+        $scopeService = app(AdminAreaScopeService::class);
         $found = [];
-        $scopeService = app(KepalaAreaScopeService::class);
+        $usedIndukAreas = [];
 
-        foreach ($nips as $nip) {
-            $admin = AdminUser::where('nip', $nip)
-                ->where('status', 2)
-                ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
-                ->whereNull('deleted_at')
-                ->first();
-
-            if (! $admin) {
-                continue;
-            }
-
+        foreach ($candidates as $admin) {
             $scope = $scopeService->resolveScope($admin, true);
             if (! $scope['allowed'] || empty($scope['stores'])) {
                 continue;
             }
 
-            $found[] = ['admin' => $admin, 'store' => $scope['stores'][0]];
+            $induk = (string) ($scope['induk_area'] ?? '');
+            if ($induk === '' || isset($usedIndukAreas[$induk])) {
+                continue;
+            }
+
+            // Pastikan cakupan toko tidak tumpang tindih dengan kandidat sebelumnya
+            $overlap = false;
+            foreach ($found as $prev) {
+                if (! empty(array_intersect($prev['scope']['store_codes'], $scope['store_codes']))) {
+                    $overlap = true;
+                    break;
+                }
+            }
+            if ($overlap) {
+                continue;
+            }
+
+            $usedIndukAreas[$induk] = true;
+            $found[] = [
+                'admin' => $admin,
+                'scope' => $scope,
+                'store' => $scope['stores'][0],
+            ];
+
             if (count($found) >= 2) {
                 break;
             }
@@ -73,45 +88,44 @@ class SetoranLabaApprovalTest extends TestCase
         }
 
         return [
-            'ka1' => $found[0]['admin'],
+            'admin1' => $found[0]['admin'],
+            'scope1' => $found[0]['scope'],
             'store1' => $found[0]['store'],
-            'ka2' => $found[1]['admin'],
+            'admin2' => $found[1]['admin'],
+            'scope2' => $found[1]['scope'],
             'store2' => $found[1]['store'],
         ];
     }
 
     /**
-     * Ambil user aktif dari db_wamb yang TIDAK menjadi kpl_area_jnr untuk toko mana pun (0 area/toko).
+     * Ambil user aktif yang BUKAN Staff / Kepala Admin Departemen Area (untuk pengujian penolakan 403 / Super Admin).
      */
-    protected function getActiveUserWithZeroStores(): ?AdminUser
+    protected function getActiveNonAdminAreaUser(): ?AdminUser
     {
-        $kaNips = DB::connection('db_wamb')
-            ->table('store')
-            ->where('status', 1)
-            ->where('hapus', 1)
-            ->whereNull('deleted_at')
-            ->where('status_toko', 1)
-            ->whereNotNull('kpl_area_jnr')
-            ->distinct()
-            ->pluck('kpl_area_jnr')
-            ->all();
+        $deptId = (int) config('makelaran.admin_area_departemen_id', 21);
+        $jabatanIds = (array) config('makelaran.admin_area_jabatan_ids', [6, 18]);
 
         return AdminUser::where('status', 2)
             ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
             ->whereNull('deleted_at')
             ->whereNotNull('nip')
             ->where('nip', '!=', '')
-            ->whereNotIn('nip', $kaNips)
+            ->where(function ($q) use ($deptId, $jabatanIds): void {
+                $q->whereNull('id_departemen')
+                    ->orWhere('id_departemen', '!=', $deptId)
+                    ->orWhereNull('id_jabatan')
+                    ->orWhereNotIn('id_jabatan', $jabatanIds);
+            })
             ->first();
     }
 
-    protected function mockCapabilities(bool $isSuperAdmin, bool $isAreaManager): void
+    protected function mockCapabilities(bool $isSuperAdmin, bool $isAdminArea): void
     {
         $mock = Mockery::mock(AdminAccessService::class);
         $mock->shouldReceive('hasAccess')->andReturn($isSuperAdmin);
         $mock->shouldReceive('isSuperAdmin')->andReturn($isSuperAdmin);
-        $mock->shouldReceive('isAreaManager')->andReturn($isAreaManager);
-        $mock->shouldReceive('hasAnyPanelAccess')->andReturn($isSuperAdmin || $isAreaManager);
+        $mock->shouldReceive('isAdminArea')->andReturn($isAdminArea);
+        $mock->shouldReceive('hasAnyPanelAccess')->andReturn($isSuperAdmin || $isAdminArea);
         $mock->shouldReceive('clearCache')->andReturnNull();
         $this->app->instance(AdminAccessService::class, $mock);
     }
@@ -128,33 +142,143 @@ class SetoranLabaApprovalTest extends TestCase
         return UploadedFile::fake()->createWithContent($filename, $pngBytes);
     }
 
-    public function test_kepala_area_with_zero_stores_is_denied_403(): void
+    public function test_admin_area_automatic_criteria_sub_departemen_mapping_and_non_staff_rejection(): void
     {
-        $zeroUser = $this->getActiveUserWithZeroStores();
-        if (! $zeroUser) {
-            $this->markTestSkipped('Tidak ada user aktif non-Kepala-Area di db_wamb.');
+        $accessService = app(AdminAccessService::class);
+        $scopeService = app(AdminAreaScopeService::class);
+
+        // 1. Staff Departemen Area dengan sub_departemen `ADMA-*` OTOMATIS diakui sebagai Admin Area (tanpa role link)
+        $fixture = $this->getTwoDistinctAdminAreas();
+        if (! $fixture) {
+            $this->markTestSkipped('Butuh minimal 2 Staff Departemen Area aktif di db_wamb.');
         }
 
-        $this->mockCapabilities(isSuperAdmin: false, isAreaManager: true);
+        config(['makelaran.super_admin_link' => '__nonexistent_super_admin_link__']);
+        $this->assertTrue($accessService->isAdminArea($fixture['admin1'], true));
+        $this->assertTrue($accessService->hasAnyPanelAccess($fixture['admin1'], true));
+        $this->assertSame('admin.setoran.index', $accessService->defaultHomeRoute($fixture['admin1']));
 
-        $this->actingAs($zeroUser, 'admin')
+        // 2. Uji real request `/admin/setoran` tanpa mock AdminAccessService -> 200 OK
+        $this->actingAs($fixture['admin1'], 'admin')
             ->get(route('admin.setoran.index'))
-            ->assertStatus(403);
+            ->assertStatus(200);
+
+        // 3. Area Jating (id_sub_departemen = 40, kd_sub_srt = ADMA-JTG): meski tkkd = 01/01 (HO), tetap mencakup JTM + JTG
+        $jatingStaff = AdminUser::where('status', 2)
+            ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
+            ->whereNull('deleted_at')
+            ->where('id_departemen', 21)
+            ->where('id_jabatan', 6)
+            ->where('id_sub_departemen', 40)
+            ->first();
+
+        if ($jatingStaff) {
+            $jatingScope = $scopeService->resolveScope($jatingStaff, true);
+            $this->assertTrue($jatingScope['allowed']);
+            $this->assertContains('JTM', $jatingScope['area_codes']);
+            $this->assertContains('JTG', $jatingScope['area_codes']);
+        }
+
+        // 4. Area Solo (id_sub_departemen = 38, ADMA-SLO) mencakup SLO + SLK + JBR
+        $soloStaff = AdminUser::where('status', 2)
+            ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
+            ->whereNull('deleted_at')
+            ->where('id_departemen', 21)
+            ->where('id_jabatan', 6)
+            ->where('id_sub_departemen', 38)
+            ->first();
+
+        if ($soloStaff) {
+            $soloScope = $scopeService->resolveScope($soloStaff, true);
+            $this->assertTrue($soloScope['allowed']);
+            $this->assertContains('SLO', $soloScope['area_codes']);
+            $this->assertContains('SLK', $soloScope['area_codes']);
+            $this->assertContains('JBR', $soloScope['area_codes']);
+        }
+
+        // 5. Sub-area spesifik seperti Palembang (id_sub_departemen = 42, ADMA-PLG) hanya mencakup PLG (tidak bocor ke BLI)
+        $plgStaff = AdminUser::where('status', 2)
+            ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
+            ->whereNull('deleted_at')
+            ->where('id_departemen', 21)
+            ->where('id_jabatan', 6)
+            ->where('id_sub_departemen', 42)
+            ->first();
+
+        if ($plgStaff) {
+            $plgScope = $scopeService->resolveScope($plgStaff, true);
+            $this->assertTrue($plgScope['allowed']);
+            $this->assertSame(['PLG'], $plgScope['area_codes']);
+        }
+
+        // 5b. Kepala Admin (id_jabatan = 18) pada Departemen Area dengan sub_departemen `ADMA-*` JUGA otomatis diizinkan
+        $kepalaAdminArea = AdminUser::where('status', 2)
+            ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
+            ->whereNull('deleted_at')
+            ->where('id_departemen', 21)
+            ->where('id_jabatan', 18)
+            ->whereNotNull('id_sub_departemen')
+            ->first();
+
+        if ($kepalaAdminArea) {
+            $kaScope = $scopeService->resolveScope($kepalaAdminArea, true);
+            $this->assertTrue($kaScope['allowed']);
+            $this->assertNotEmpty($kaScope['stores']);
+            $this->assertTrue($accessService->isAdminArea($kepalaAdminArea, true));
+            $this->assertTrue($accessService->hasAnyPanelAccess($kepalaAdminArea, true));
+            $this->assertSame('admin.setoran.index', $accessService->defaultHomeRoute($kepalaAdminArea));
+            $this->actingAs($kepalaAdminArea, 'admin')
+                ->get(route('admin.setoran.index'))
+                ->assertStatus(200);
+        }
+
+        // 6. Jabatan lain pada Departemen Area (mis. Area Manager jabatan 21, Kepala Area jabatan 3) TETAP DITOLAK
+        $nonAdminAreaJabatan = AdminUser::where('status', 2)
+            ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
+            ->whereNull('deleted_at')
+            ->where('id_departemen', 21)
+            ->whereIn('id_jabatan', [21, 3])
+            ->first();
+
+        if ($nonAdminAreaJabatan) {
+            $this->assertFalse($accessService->isAdminArea($nonAdminAreaJabatan, true));
+            $this->actingAs($nonAdminAreaJabatan, 'admin')
+                ->get(route('admin.setoran.index'))
+                ->assertStatus(403);
+        }
+
+        // 7. Staff Departemen Area dengan sub_departemen non-Area (Gudang id=50) atau NULL DITOLAK
+        $invalidSubDeptStaff = clone $fixture['admin1'];
+        $invalidSubDeptStaff->id_sub_departemen = 50;
+        $this->assertFalse($scopeService->resolveScope($invalidSubDeptStaff, true)['allowed']);
+
+        $nullSubDeptStaff = clone $fixture['admin1'];
+        $nullSubDeptStaff->id_sub_departemen = null;
+        $this->assertFalse($scopeService->resolveScope($nullSubDeptStaff, true)['allowed']);
+
+        // 8. User departemen lain (bukan Area) DITOLAK 403
+        $nonAreaUser = $this->getActiveNonAdminAreaUser();
+        if ($nonAreaUser) {
+            $this->assertFalse($accessService->isAdminArea($nonAreaUser, true));
+            $this->actingAs($nonAreaUser, 'admin')
+                ->get(route('admin.setoran.index'))
+                ->assertStatus(403);
+        }
     }
 
-    public function test_kepala_area_scope_isolation_validation_approval_rejection_and_anti_orphan(): void
+    public function test_admin_area_scope_isolation_validation_approval_rejection_and_anti_orphan(): void
     {
-        $fixture = $this->getTwoDistinctKepalaAreas();
+        $fixture = $this->getTwoDistinctAdminAreas();
         if (! $fixture) {
-            $this->markTestSkipped('Butuh minimal 2 Kepala Area aktif berbeda di db_wamb.');
+            $this->markTestSkipped('Butuh minimal 2 Admin Area aktif dengan cakupan berbeda di db_wamb.');
         }
 
         Storage::fake('local');
         config(['filesystems.attachment_disk' => 'local']);
 
-        $ka1 = $fixture['ka1'];
+        $ka1 = $fixture['admin1'];
         $store1 = $fixture['store1'];
-        $ka2 = $fixture['ka2'];
+        $ka2 = $fixture['admin2'];
         $store2 = $fixture['store2'];
 
         $today = Carbon::today();
@@ -183,19 +307,20 @@ class SetoranLabaApprovalTest extends TestCase
             'status' => 'closed',
         ]);
 
-        // Login sebagai Kepala Area 1
-        $this->mockCapabilities(isSuperAdmin: false, isAreaManager: true);
+        // Login sebagai Admin Area 1
+        $this->mockCapabilities(isSuperAdmin: false, isAdminArea: true);
         $this->actingAs($ka1, 'admin');
 
-        // 1. Kepala Area 1 tidak bisa mengakses Dashboard Admin atau Monitoring Super Admin (403)
+        // 1. Admin Area 1 tidak bisa mengakses Dashboard Admin atau Monitoring Super Admin (403)
         $this->get(route('admin.dashboard'))->assertStatus(403);
         $this->get(route('admin.setoran.monitoring'))->assertStatus(403);
 
-        // 2. Area Manager 1 hanya melihat toko miliknya di /admin/setoran (bukan toko AM 2) + filter multi-select Select2
+        // 2. Admin Area 1 hanya melihat toko miliknya di /admin/setoran (bukan toko Admin Area 2) + filter multi-select Select2
         $indexRes = $this->get(route('admin.setoran.index', ['bulan' => $today->format('Y-m')]));
         $indexRes->assertStatus(200);
         $indexRes->assertSee($store1['store_call']);
-        $indexRes->assertDontSee($store2['kode_toko']);
+        $indexRes->assertDontSee($store2['store_call']);
+        $indexRes->assertDontSee($store2['kode_toko'].'</div>', false);
         $indexRes->assertSee('name="areas[]"', false);
         $indexRes->assertSee('name="stores[]"', false);
 
@@ -292,12 +417,12 @@ class SetoranLabaApprovalTest extends TestCase
 
     public function test_store_side_effects_approved_locks_and_rejected_reopens_only_setor_laba_with_resubmit_and_admin_level3_status(): void
     {
-        $fixture = $this->getTwoDistinctKepalaAreas();
+        $fixture = $this->getTwoDistinctAdminAreas();
         if (! $fixture) {
-            $this->markTestSkipped('Butuh minimal 2 Kepala Area aktif berbeda di db_wamb.');
+            $this->markTestSkipped('Butuh minimal 2 Admin Area aktif dengan cakupan berbeda di db_wamb.');
         }
 
-        $ka1 = $fixture['ka1'];
+        $ka1 = $fixture['admin1'];
         $store1 = $fixture['store1'];
         $store2 = $fixture['store2'];
 
@@ -353,12 +478,12 @@ class SetoranLabaApprovalTest extends TestCase
             ])
             ->assertStatus(422);
 
-        // Tampilan toko memuat badge "Disetujui Area Manager"
+        // Tampilan toko memuat badge "Disetujui Admin Area"
         $this->actingAs($storeUser1, 'makelaran')
             ->withSession(['kode_toko' => $store1['kode_toko']])
             ->get(route('harian.index', ['tanggal' => $tglToday]))
             ->assertStatus(200)
-            ->assertSee('Disetujui Area Manager');
+            ->assertSee('Disetujui Admin Area');
 
         // Kasus B: Laporan CLOSED bulan berjalan yang Setor Laba-nya REJECTED
         // Bersihkan setoran kasus A dulu karena sistem membatasi Setor Laba positif maks 1x/bulan
@@ -389,29 +514,29 @@ class SetoranLabaApprovalTest extends TestCase
             $lapOpenApproved->update(['saldo_awal' => 700_000]);
         }
 
-        // Kepala Area menolak laporan closed bulan berjalan
-        $this->mockCapabilities(isSuperAdmin: false, isAreaManager: true);
+        // Admin Area menolak laporan closed bulan berjalan
+        $this->mockCapabilities(isSuperAdmin: false, isAdminArea: true);
         $this->actingAs($ka1, 'admin')
             ->postJson(route('admin.setoran.reject', $lapClosedRejected->id), [
                 'alasan_tolak' => 'Nominal setoran kurang 50 ribu',
             ])
             ->assertStatus(200);
 
-        // Admin Level 3 harus menampilkan status "Menunggu Area Manager" (closed + setor_laba != 0 belum approved)
-        $this->mockCapabilities(isSuperAdmin: true, isAreaManager: false);
+        // Admin Level 3 harus menampilkan status "Menunggu Admin Area" (closed + setor_laba != 0 belum approved)
+        $this->mockCapabilities(isSuperAdmin: true, isAdminArea: false);
         $this->actingAs($ka1, 'admin')
             ->get(route('admin.laporan.toko', ['storeId' => $store1['id'], 'bulan' => $today->format('Y-m')]))
             ->assertStatus(200)
-            ->assertSee('Menunggu Area Manager');
+            ->assertSee('Menunggu Admin Area');
 
-        // Di sisi toko: tampil badge Ditolak + alasan + tombol Ajukan Ulang + status Menunggu Area Manager
+        // Di sisi toko: tampil badge Ditolak + alasan + tombol Ajukan Ulang + status Menunggu Admin Area
         $this->actingAs($storeUser1, 'makelaran')
             ->withSession(['kode_toko' => $store1['kode_toko']])
             ->get(route('harian.index', ['tanggal' => $tglClosedInMonth]))
             ->assertStatus(200)
             ->assertSee('Nominal setoran kurang 50 ribu')
             ->assertSee('Ajukan Ulang')
-            ->assertSee('Menunggu Area Manager');
+            ->assertSee('Menunggu Admin Area');
 
         // Field LAIN (pembulatan / setor_modal_mkl) pada hari closed/rejected TETAP DITOLAK (hanya setor_laba_mkl dibuka!)
         $this->actingAs($storeUser1, 'makelaran')
@@ -482,18 +607,18 @@ class SetoranLabaApprovalTest extends TestCase
 
     public function test_super_admin_can_monitor_all_areas_and_view_bukti_but_gets_403_on_decision_endpoints(): void
     {
-        $fixture = $this->getTwoDistinctKepalaAreas();
+        $fixture = $this->getTwoDistinctAdminAreas();
         if (! $fixture) {
-            $this->markTestSkipped('Butuh minimal 2 Kepala Area aktif berbeda di db_wamb.');
+            $this->markTestSkipped('Butuh minimal 2 Admin Area aktif dengan cakupan berbeda di db_wamb.');
         }
 
         Storage::fake('local');
         config(['filesystems.attachment_disk' => 'local']);
 
-        $ka1 = $fixture['ka1'];
+        $ka1 = $fixture['admin1'];
         $store1 = $fixture['store1'];
         $store2 = $fixture['store2'];
-        $superAdmin = $this->getActiveUserWithZeroStores() ?? $ka1;
+        $superAdmin = $this->getActiveNonAdminAreaUser() ?? $ka1;
 
         $today = Carbon::today();
         $tgl = $today->format('Y-m-d');
@@ -529,8 +654,8 @@ class SetoranLabaApprovalTest extends TestCase
             'bukti_path' => 'setoran/test/bukti1.png',
         ]);
 
-        // Login sebagai Super Admin (bahkan seandainya flag area_manager ikut true, tetap 403 di endpoint keputusan!)
-        $this->mockCapabilities(isSuperAdmin: true, isAreaManager: false);
+        // Login sebagai Super Admin (bahkan seandainya flag admin_area ikut true, tetap 403 di endpoint keputusan!)
+        $this->mockCapabilities(isSuperAdmin: true, isAdminArea: false);
         $this->actingAs($superAdmin, 'admin');
 
         // 1. Monitoring menampilkan setoran dari SEMUA area, TANPA tombol Setujui/Tolak + filter multi-select Select2
@@ -568,23 +693,23 @@ class SetoranLabaApprovalTest extends TestCase
             'alasan_tolak' => 'Super Admin mencoba tolak',
         ])->assertStatus(403);
 
-        // 4. User tanpa super_admin maupun area_manager -> 403 di keduanya
-        $this->mockCapabilities(isSuperAdmin: false, isAreaManager: false);
+        // 4. User tanpa super_admin maupun admin_area -> 403 di keduanya
+        $this->mockCapabilities(isSuperAdmin: false, isAdminArea: false);
         $this->get(route('admin.setoran.monitoring'))->assertStatus(403);
         $this->get(route('admin.setoran.index'))->assertStatus(403);
     }
 
     public function test_past_month_forbids_reject_requires_note_when_discrepancy_and_negative_correction_today_enters_queue(): void
     {
-        $fixture = $this->getTwoDistinctKepalaAreas();
+        $fixture = $this->getTwoDistinctAdminAreas();
         if (! $fixture) {
-            $this->markTestSkipped('Butuh minimal 2 Kepala Area aktif berbeda di db_wamb.');
+            $this->markTestSkipped('Butuh minimal 2 Admin Area aktif dengan cakupan berbeda di db_wamb.');
         }
 
         Storage::fake('local');
         config(['filesystems.attachment_disk' => 'local']);
 
-        $ka1 = $fixture['ka1'];
+        $ka1 = $fixture['admin1'];
         $store1 = $fixture['store1'];
         $storeUser1 = User::where('kode_toko', $store1['kode_toko'])->first();
         if (! $storeUser1) {
@@ -614,8 +739,8 @@ class SetoranLabaApprovalTest extends TestCase
             'status' => 'closed',
         ]);
 
-        // Login sebagai Kepala Area 1
-        $this->mockCapabilities(isSuperAdmin: false, isAreaManager: true);
+        // Login sebagai Admin Area 1
+        $this->mockCapabilities(isSuperAdmin: false, isAdminArea: true);
         $this->actingAs($ka1, 'admin');
 
         // 1. UI bulan lewat menyembunyikan tombol Tolak, hanya menampilkan Setujui

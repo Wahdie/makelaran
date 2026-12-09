@@ -268,7 +268,7 @@ class UserActiveStatusFilterTest extends TestCase
 
             $this->assertFalse($clone->isActive(), "Varian {$label} tidak boleh aktif.");
             $this->assertFalse($service->isSuperAdmin($clone, true), "AdminAccessService::isSuperAdmin harus menolak varian {$label}.");
-            $this->assertFalse($service->isAreaManager($clone, true), "AdminAccessService::isAreaManager harus menolak varian {$label}.");
+            $this->assertFalse($service->isAdminArea($clone, true), "AdminAccessService::isAdminArea harus menolak varian {$label}.");
 
             // Middleware EnsureAdminAccess harus menolak & logout
             $this->actingAs($clone, 'admin')

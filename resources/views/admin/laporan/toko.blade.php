@@ -183,7 +183,7 @@
                     <option value="">Semua status</option>
                     <option value="completed">Laporan Selesai</option>
                     <option value="waiting_ho">Menunggu Scan HO</option>
-                    <option value="waiting_area">Menunggu Area Manager</option>
+                    <option value="waiting_area">Menunggu Admin Area</option>
                     <option value="open">Belum Tutup Laporan</option>
                     <option value="no_tx">Tanpa Transaksi</option>
                 </select>

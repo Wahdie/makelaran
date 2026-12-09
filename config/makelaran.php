@@ -3,14 +3,24 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Kode Link Penanda Akses Panel Admin & Area Manager (db_wamb.link.nama)
+    | Kode Link Penanda Akses Super Admin & Kriteria Admin Area (db_wamb)
     |--------------------------------------------------------------------------
-    | 2 role pada panel `/admin` (selain akun Toko di `db_wamb.store`):
-    | - `makelaran_super_admin`  : Super Admin HO (akses penuh seluruh panel `/admin`)
-    | - `makelaran_area_manager` : Area Manager (khusus halaman Approval Setoran Laba `/admin/setoran`)
+    | 2 peran pada panel `/admin` (selain akun Toko di `db_wamb.store`):
+    | - Super Admin HO : RBAC link `makelaran_super_admin` (akses penuh seluruh panel `/admin`)
+    | - Admin Area     : Otomatis dari struktur organisasi `db_wamb.user`:
+    |                    `id_departemen = 21` (Area) + `id_jabatan` IN `[6, 18]` (Staff / Kepala Admin)
+    |                    + `sub_departemen` milik departemen Area (`kd_sub_srt` berawalan `ADMA-`).
+    |                    Hanya mengakses halaman Approval Setoran Laba (`/admin/setoran`).
     */
     'super_admin_link' => env('MAKELARAN_SUPER_ADMIN_LINK', 'makelaran_super_admin'),
-    'area_manager_link' => env('MAKELARAN_AREA_MANAGER_LINK', 'makelaran_area_manager'),
+    'admin_area_departemen_id' => (int) env('MAKELARAN_ADMIN_AREA_DEPARTEMEN_ID', 21),
+    'admin_area_jabatan_ids' => array_values(array_unique(array_filter(
+        array_map(
+            static fn (string $id): int => (int) trim($id),
+            explode(',', (string) env('MAKELARAN_ADMIN_AREA_JABATAN_IDS', '6,18'))
+        ),
+        static fn (int $id): bool => $id > 0
+    ))),
 
     /*
     |--------------------------------------------------------------------------

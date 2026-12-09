@@ -16,10 +16,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Layanan bisnis Approval Setor Laba oleh Area Manager & Monitoring oleh Super Admin.
+ * Layanan bisnis Approval Setor Laba oleh Admin Area & Monitoring oleh Super Admin.
  *
  * Batasan ketat:
- * - Area Manager TIDAK boleh mengubah nilai keuangan apa pun pada laporan_harian;
+ * - Admin Area TIDAK boleh mengubah nilai keuangan apa pun pada laporan_harian;
  *   hanya menulis baris keputusan di `setoran_laba_approval` + file bukti privat.
  * - Keputusan `approved` bersifat FINAL (tidak ada pembatalan/perubahan).
  * - Penolakan (`rejected`) hanya diizinkan pada bulan berjalan.
@@ -28,23 +28,23 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class SetoranLabaService
 {
     public function __construct(
-        protected KepalaAreaScopeService $scopeService,
+        protected AdminAreaScopeService $scopeService,
         protected StoreAreaService $storeAreaService,
         protected AdminLaporanHierarchyService $hierarchyService,
         protected AdminAuditLogger $auditLogger
     ) {}
 
     /**
-     * Daftar setoran laba untuk Area Manager (terbatas pada toko miliknya di `store.kpl_area_jnr`).
+     * Daftar setoran laba untuk Admin Area (terbatas pada toko ritel aktif dalam cakupan `sub_departemen` `ADMA-*` -> `area.area_admin`).
      *
      * @param  array{bulan?: ?string, areas?: mixed, stores?: mixed, kode_area?: mixed, kode_toko?: mixed, status?: ?string}  $filters
      * @return array<string, mixed>
      */
-    public function listForKepalaArea(AdminUser $admin, array $filters): array
+    public function listForAdminArea(AdminUser $admin, array $filters): array
     {
         $scope = $this->scopeService->resolveScope($admin);
         if (! $scope['allowed']) {
-            throw new HttpException(403, $scope['reason'] ?? 'Akses Area Manager ditolak.');
+            throw new HttpException(403, $scope['reason'] ?? 'Akses Admin Area ditolak.');
         }
 
         $month = $this->hierarchyService->resolveMonth($filters['bulan'] ?? null);
@@ -191,7 +191,7 @@ class SetoranLabaService
     }
 
     /**
-     * Proses APPROVE setoran laba oleh Area Manager (upload bukti wajib, snapshot nominal, anti-orphan, final).
+     * Proses APPROVE setoran laba oleh Admin Area (upload bukti wajib, snapshot nominal, anti-orphan, final).
      */
     public function approve(
         AdminUser $admin,
@@ -204,7 +204,7 @@ class SetoranLabaService
     ): SetoranLabaApproval {
         $scope = $this->scopeService->resolveScope($admin);
         if (! $scope['allowed']) {
-            throw new HttpException(403, $scope['reason'] ?? 'Akses Area Manager ditolak.');
+            throw new HttpException(403, $scope['reason'] ?? 'Akses Admin Area ditolak.');
         }
 
         // Cek awal keberadaan & otorisasi area sebelum menyimpan file ke disk
@@ -333,7 +333,7 @@ class SetoranLabaService
     }
 
     /**
-     * Proses TOLAK setoran laba oleh Area Manager (alasan wajib, HANYA untuk bulan berjalan).
+     * Proses TOLAK setoran laba oleh Admin Area (alasan wajib, HANYA untuk bulan berjalan).
      */
     public function reject(
         AdminUser $admin,
@@ -343,7 +343,7 @@ class SetoranLabaService
     ): SetoranLabaApproval {
         $scope = $this->scopeService->resolveScope($admin);
         if (! $scope['allowed']) {
-            throw new HttpException(403, $scope['reason'] ?? 'Akses Area Manager ditolak.');
+            throw new HttpException(403, $scope['reason'] ?? 'Akses Admin Area ditolak.');
         }
 
         $alasanClean = trim($alasanTolak);

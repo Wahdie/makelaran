@@ -31,7 +31,7 @@ class AdminCompletedStatusFilterTest extends TestCase
         $mock = Mockery::mock(AdminAccessService::class);
         $mock->shouldReceive('hasAccess')->andReturn(true);
         $mock->shouldReceive('isSuperAdmin')->andReturn(true);
-        $mock->shouldReceive('isAreaManager')->andReturn(false);
+        $mock->shouldReceive('isAdminArea')->andReturn(false);
         $mock->shouldReceive('clearCache')->andReturnNull();
         $this->app->instance(AdminAccessService::class, $mock);
 

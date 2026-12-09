@@ -47,7 +47,7 @@
                 </span>
             @elseif($laporan->isClosed() && $laporan->hasSetorLaba() && !$laporan->isSetorLabaApproved())
                 <span class="ml-1 inline-flex items-center rounded-md bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white">
-                    Menunggu Area Manager
+                    Menunggu Admin Area
                 </span>
             @elseif($laporan->isClosed())
                 <span class="ml-1 inline-flex items-center rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">
@@ -209,7 +209,7 @@
                     </span>
                 </div>
             @elseif($laporan->isClosed() && $laporan->hasSetorLaba() && !$laporan->isSetorLabaApproved())
-                <div class="mt-2 text-xs text-sky-700 dark:text-sky-400">Menunggu persetujuan Setor Laba oleh Area Manager</div>
+                <div class="mt-2 text-xs text-sky-700 dark:text-sky-400">Menunggu persetujuan Setor Laba oleh Admin Area</div>
             @elseif($laporan->isClosed())
                 <div class="mt-2 text-xs text-amber-700 dark:text-amber-400">Menunggu scan QR oleh Akunting HO</div>
             @else

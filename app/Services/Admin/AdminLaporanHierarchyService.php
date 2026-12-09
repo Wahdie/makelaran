@@ -403,7 +403,7 @@ class AdminLaporanHierarchyService
      * Nilai yang mungkin:
      * - Tanpa Transaksi (tidak ada record di DB)
      * - Belum Tutup Buku (record open, baik ada transaksi maupun nihil sesuai SOP wajib tutup buku)
-     * - Menunggu Area Manager (closed + Setor Laba belum disetujui)
+     * - Menunggu Admin Area (closed + Setor Laba belum disetujui)
      * - Menunggu Scan HO (closed, hq_approved_at kosong)
      * - Laporan Selesai (closed, hq_approved_at terisi)
      *
@@ -424,21 +424,21 @@ class AdminLaporanHierarchyService
             return ['key' => 'completed', 'label' => 'Laporan Selesai'];
         }
 
-        // Status "Menunggu Area Manager"
-        if ($this->isWaitingAreaManager($day)) {
-            return ['key' => 'waiting_area', 'label' => 'Menunggu Area Manager'];
+        // Status "Menunggu Admin Area"
+        if ($this->isWaitingAdminArea($day)) {
+            return ['key' => 'waiting_area', 'label' => 'Menunggu Admin Area'];
         }
 
         return ['key' => 'waiting_ho', 'label' => 'Menunggu Scan HO'];
     }
 
     /**
-     * Laporan yang sudah closed masih menunggu persetujuan Area Manager
+     * Laporan yang sudah closed masih menunggu persetujuan Admin Area
      * apabila nominal Setor Laba != 0 dan belum berstatus `approved`.
      *
      * @param  array<string, mixed>  $day
      */
-    public function isWaitingAreaManager(array $day): bool
+    public function isWaitingAdminArea(array $day): bool
     {
         $setorLaba = (float) ($day['setor_laba'] ?? 0.0);
         if (abs($setorLaba) <= 0.0001) {

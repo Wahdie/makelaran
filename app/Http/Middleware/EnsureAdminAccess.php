@@ -25,16 +25,16 @@ class EnsureAdminAccess
         $admin = Auth::guard('admin')->user();
 
         if (! $admin instanceof AdminUser || ! $this->adminAccess->hasAccess($admin)) {
-            // Bila user aktif adalah Area Manager (tanpa izin makelaran_super_admin), jangan logout — cukup tolak 403
-            if ($admin instanceof AdminUser && $admin->isActive() && $this->adminAccess->isAreaManager($admin)) {
+            // Bila user aktif adalah Admin Area (tanpa izin makelaran_super_admin), jangan logout — cukup tolak 403
+            if ($admin instanceof AdminUser && $admin->isActive() && $this->adminAccess->isAdminArea($admin)) {
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Akses ditolak: akun Area Manager hanya dapat mengakses halaman Setoran Laba.',
+                        'message' => 'Akses ditolak: akun Admin Area hanya dapat mengakses halaman Setoran Laba.',
                     ], 403);
                 }
 
-                abort(403, 'Akses ditolak: akun Area Manager hanya dapat mengakses halaman Setoran Laba.');
+                abort(403, 'Akses ditolak: akun Admin Area hanya dapat mengakses halaman Setoran Laba.');
             }
 
             if ($admin instanceof AdminUser) {
@@ -59,7 +59,7 @@ class EnsureAdminAccess
         View::share('adminNavCaps', [
             'can_admin' => true,
             'is_super_admin' => true,
-            'is_area_manager' => false,
+            'is_admin_area' => false,
         ]);
 
         $response = $next($request);

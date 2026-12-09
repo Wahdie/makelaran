@@ -106,11 +106,11 @@ class LoginController extends Controller
             && $adminUser->isActive()
             && LegacyPasswordVerifier::verify($password, $adminUser->getAuthPassword())
         ) {
-            // Password benar & akun aktif -> cek izin akses Super Admin / Area Manager (fresh dari DB)
+            // Password benar & akun aktif -> cek izin akses Super Admin / Admin Area (fresh dari DB)
             if (! $this->adminAccess->hasAnyPanelAccess($adminUser, true)) {
                 RateLimiter::hit($throttleKey, 300);
 
-                Log::warning('Login admin ditolak: user tidak memiliki role/link super admin maupun area manager', [
+                Log::warning('Login admin ditolak: user tidak memiliki role/link super admin maupun admin area', [
                     'user_id' => $adminUser->id,
                     'nip' => $adminUser->nip,
                     'ip' => $request->ip(),

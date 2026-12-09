@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\BarkosSyncController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\LaporanController;
@@ -45,6 +46,7 @@ Route::middleware(['auth.makelaran'])->group(function () {
     // Nota Penjualan
     Route::post('/nota', [NotaController::class, 'store'])->name('nota.store');
     Route::get('/nota/{id}', [NotaController::class, 'show'])->whereNumber('id')->name('nota.show');
+    Route::delete('/nota/{id}', [NotaController::class, 'destroy'])->whereNumber('id')->name('nota.destroy');
     Route::post('/nota/{id}/print', [NotaController::class, 'print'])->whereNumber('id')->middleware('throttle:30,1,nota_print')->name('nota.print');
     Route::post('/nota/{id}/approve', [NotaController::class, 'approve'])->whereNumber('id')->middleware('throttle:10,1,nota_approve')->name('nota.approve');
 
@@ -95,8 +97,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->name('export.bulanan');
     });
 
-    // Area Manager: Approval Setoran Laba (khusus `makelaran_area_manager`, Super Admin ditolak 403)
-    Route::middleware(['auth.admin', 'admin.capability:area_manager'])->group(function () {
+    // Admin Area: Approval Setoran Laba (otomatis Staff / Kepala Admin Departemen Area id_dept=21, id_jabatan IN [6,18], sub_departemen ADMA-*; Super Admin ditolak 403)
+    Route::middleware(['auth.admin', 'admin.capability:admin_area'])->group(function () {
         Route::get('/setoran', [SetoranLabaController::class, 'index'])->name('setoran.index');
         Route::post('/setoran/{laporanId}/approve', [SetoranLabaController::class, 'approve'])
             ->whereNumber('laporanId')
@@ -119,9 +121,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->whereNumber('id')
             ->middleware('throttle:10,1,hq_revoke')
             ->name('laporan.revokeHq');
+
+        Route::get('/barkos-sync', [BarkosSyncController::class, 'index'])->name('barkos-sync.index');
+        Route::post('/barkos-sync/{id}/retry', [BarkosSyncController::class, 'retry'])
+            ->whereNumber('id')
+            ->middleware('throttle:30,1,barkos_retry')
+            ->name('barkos-sync.retry');
+        Route::post('/barkos-sync/retry-failed', [BarkosSyncController::class, 'retryFailed'])
+            ->middleware('throttle:10,1,barkos_retry_failed')
+            ->name('barkos-sync.retry-failed');
     });
 
-    // Unduh / lihat bukti setoran laba (Area Manager untuk areanya, Super Admin untuk semua area)
+    // Unduh / lihat bukti setoran laba (Admin Area untuk areanya, Super Admin untuk semua area)
     Route::middleware(['auth.admin', 'admin.capability:setoran_bukti'])->group(function () {
         Route::get('/setoran/{laporanId}/bukti', [SetoranLabaController::class, 'bukti'])
             ->whereNumber('laporanId')

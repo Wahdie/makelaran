@@ -39,7 +39,7 @@ class AdminLaporanHierarchyTest extends TestCase
         $mock = Mockery::mock(AdminAccessService::class);
         $mock->shouldReceive('hasAccess')->andReturn(true);
         $mock->shouldReceive('isSuperAdmin')->andReturn(true);
-        $mock->shouldReceive('isAreaManager')->andReturn(false);
+        $mock->shouldReceive('isAdminArea')->andReturn(false);
         $mock->shouldReceive('clearCache')->andReturnNull();
         $this->app->instance(AdminAccessService::class, $mock);
 
@@ -81,7 +81,7 @@ class AdminLaporanHierarchyTest extends TestCase
             $deniedMock = Mockery::mock(AdminAccessService::class);
             $deniedMock->shouldReceive('hasAccess')->andReturn(false);
             $deniedMock->shouldReceive('isSuperAdmin')->andReturn(false);
-            $deniedMock->shouldReceive('isAreaManager')->andReturn(false);
+            $deniedMock->shouldReceive('isAdminArea')->andReturn(false);
             $deniedMock->shouldReceive('clearCache')->andReturnNull();
             $this->app->instance(AdminAccessService::class, $deniedMock);
 

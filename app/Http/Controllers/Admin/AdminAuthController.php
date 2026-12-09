@@ -91,11 +91,11 @@ class AdminAuthController extends Controller
                 ->onlyInput('nip');
         }
 
-        // Verifikasi izin akses Super Admin / Area Manager (fresh dari DB saat login)
+        // Verifikasi izin akses Super Admin / Admin Area (fresh dari DB saat login)
         if (! $this->adminAccess->hasAnyPanelAccess($user, true)) {
             RateLimiter::hit($throttleKey, 300);
 
-            Log::warning('Admin login ditolak: user tidak memiliki role/link super admin maupun area manager', [
+            Log::warning('Admin login ditolak: user tidak memiliki role/link super admin maupun admin area', [
                 'user_id' => $user->id,
                 'nip' => $user->nip,
                 'ip' => $request->ip(),

@@ -12,7 +12,7 @@
             <div class="mt-1.5 text-2xl font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">{{ $counts['total'] }}</div>
         </div>
         <div class="rounded-xl border border-zinc-200/80 bg-white p-4 dark:border-white/8 dark:bg-[#11151f]">
-            <div class="text-xs font-medium text-amber-700 dark:text-amber-400">Menunggu Area Manager</div>
+            <div class="text-xs font-medium text-amber-700 dark:text-amber-400">Menunggu Admin Area</div>
             <div class="mt-1.5 text-2xl font-semibold text-amber-600 tabular-nums dark:text-amber-400">{{ $counts['pending'] }}</div>
         </div>
         <div class="rounded-xl border border-zinc-200/80 bg-white p-4 dark:border-white/8 dark:bg-[#11151f]">
@@ -35,7 +35,7 @@
                 <h2 class="text-sm font-semibold tracking-tight">Monitoring Setoran Laba Seluruh Area — {{ $month['label'] }}</h2>
             </div>
             <div class="text-xs text-emerald-100">
-                Hanya monitoring (persetujuan dilakukan oleh Area Manager)
+                Hanya monitoring (persetujuan dilakukan oleh Admin Area)
             </div>
         </div>
 
@@ -119,7 +119,7 @@
                         <th class="px-4 py-3 font-semibold">Toko</th>
                         <th class="px-4 py-3 text-right font-semibold">Nominal</th>
                         <th class="px-4 py-3 text-center font-semibold">Status</th>
-                        <th class="px-4 py-3 font-semibold">Area Manager</th>
+                        <th class="px-4 py-3 font-semibold">Admin Area</th>
                         <th class="px-4 py-3 font-semibold">Waktu</th>
                         <th class="px-4 py-3 font-semibold">Alasan / Catatan</th>
                         <th class="w-24 px-4 py-3 text-center font-semibold">Bukti</th>

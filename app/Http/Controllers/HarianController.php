@@ -541,7 +541,7 @@ class HarianController extends Controller
             );
         }
 
-        $successMsg = 'Setor Laba berhasil diajukan ulang dan kembali berstatus Menunggu persetujuan Area Manager.';
+        $successMsg = 'Setor Laba berhasil diajukan ulang dan kembali berstatus Menunggu persetujuan Admin Area.';
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json(['success' => true, 'message' => $successMsg]);
         }

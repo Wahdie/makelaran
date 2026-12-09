@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('page_title', 'Setoran Laba — Area Manager')
+@section('page_title', 'Setoran Laba — Admin Area')
 @section('page_subtitle', 'Cakupan: ' . implode(', ', $scope['area_labels']) . ' (' . count($scope['stores']) . ' toko aktif) · ' . $month['label'])
 
 @section('content')

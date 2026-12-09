@@ -179,16 +179,21 @@ class AdminAuthAndAccessTest extends TestCase
             ->where(fn ($q) => $q->whereNull('hapus')->orWhere('hapus', 1))
             ->whereNull('deleted_at')
             ->whereNotNull('nip')
+            ->where(function ($q): void {
+                $q->whereNull('id_departemen')
+                    ->orWhere('id_departemen', '!=', (int) config('makelaran.admin_area_departemen_id', 21))
+                    ->orWhereNull('id_jabatan')
+                    ->orWhereNotIn('id_jabatan', (array) config('makelaran.admin_area_jabatan_ids', [6, 18]));
+            })
             ->first();
 
         if (! $activeUser) {
-            $this->markTestSkipped('Tidak ada user aktif di db_wamb.user.');
+            $this->markTestSkipped('Tidak ada user aktif non-Admin-Area di db_wamb.user.');
         }
 
         RateLimiter::clear('admin_login:'.strtolower((string) $activeUser->nip));
         config([
             'makelaran.super_admin_link' => '__nonexistent_makelaran_link_xyz__',
-            'makelaran.area_manager_link' => '__nonexistent_makelaran_area_mgr_xyz__',
         ]);
 
         // 1. Percobaan login via halaman login bersama (/login) ditolak
@@ -283,7 +288,7 @@ class AdminAuthAndAccessTest extends TestCase
         $mock->shouldReceive('hasAccess')->once()->andReturn(true);
         $mock->shouldReceive('hasAccess')->once()->andReturn(false);
         $mock->shouldReceive('isSuperAdmin')->andReturn(false);
-        $mock->shouldReceive('isAreaManager')->andReturn(false);
+        $mock->shouldReceive('isAdminArea')->andReturn(false);
         $mock->shouldReceive('clearCache')->once()->with((int) $user->id);
         $this->app->instance(AdminAccessService::class, $mock);
 

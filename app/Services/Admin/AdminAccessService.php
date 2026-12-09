@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class AdminAccessService
 {
+    public function __construct(
+        protected ?AdminAreaScopeService $adminAreaScope = null
+    ) {}
+
     /**
      * Cek apakah user memiliki izin akses Dashboard Admin Makelaran
      * (khusus Super Admin HO melalui link `makelaran_super_admin`).
@@ -35,28 +39,29 @@ class AdminAccessService
     }
 
     /**
-     * Cek apakah user memiliki kapabilitas Area Manager (`makelaran_area_manager`).
+     * Cek apakah user merupakan Admin Area secara otomatis dari struktur organisasi `db_wamb`:
+     * user aktif + Departemen Area (`id_departemen = 21`) + jabatan Staff (`id_jabatan = 6`)
+     * atau Kepala Admin (`id_jabatan = 18`) + Sub Departemen Area valid
+     * (`departemenId = 21`, `kd_sub_srt` berawalan `ADMA-`).
+     * Tidak membutuhkan role/link manual di `db_wamb`.
      */
-    public function isAreaManager(AdminUser $user, bool $fresh = false): bool
+    public function isAdminArea(AdminUser $user, bool $fresh = false): bool
     {
         if (! $user->isActive()) {
             return false;
         }
 
-        $linkName = (string) config('makelaran.area_manager_link', 'makelaran_area_manager');
-        if ($linkName === '') {
-            return false;
-        }
+        $scopeService = $this->adminAreaScope ?? app(AdminAreaScopeService::class);
 
-        return $this->hasLinkCapability($user, $linkName, $fresh);
+        return $scopeService->resolveScope($user, $fresh)['allowed'];
     }
 
     /**
-     * Cek apakah user memiliki salah satu kapabilitas panel `/admin` (Super Admin atau Area Manager).
+     * Cek apakah user memiliki salah satu kapabilitas panel `/admin` (Super Admin atau Admin Area).
      */
     public function hasAnyPanelAccess(AdminUser $user, bool $fresh = false): bool
     {
-        return $this->isSuperAdmin($user, $fresh) || $this->isAreaManager($user, $fresh);
+        return $this->isSuperAdmin($user, $fresh) || $this->isAdminArea($user, $fresh);
     }
 
     /**
@@ -68,7 +73,7 @@ class AdminAccessService
             return 'admin.dashboard';
         }
 
-        if ($this->isAreaManager($user)) {
+        if ($this->isAdminArea($user)) {
             return 'admin.setoran.index';
         }
 
@@ -106,7 +111,6 @@ class AdminAccessService
     {
         $links = array_unique(array_filter([
             (string) config('makelaran.super_admin_link', 'makelaran_super_admin'),
-            (string) config('makelaran.area_manager_link', 'makelaran_area_manager'),
         ]));
 
         foreach ($links as $linkName) {

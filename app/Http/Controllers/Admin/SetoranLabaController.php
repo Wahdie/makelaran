@@ -25,14 +25,14 @@ class SetoranLabaController extends Controller
     ) {}
 
     /**
-     * Halaman daftar & approval setoran laba khusus Area Manager (/admin/setoran).
+     * Halaman daftar & approval setoran laba khusus Admin Area (/admin/setoran).
      */
     public function index(Request $request): View
     {
         /** @var AdminUser $admin */
         $admin = Auth::guard('admin')->user();
 
-        $data = $this->setoranService->listForKepalaArea($admin, [
+        $data = $this->setoranService->listForAdminArea($admin, [
             'bulan' => $request->query('bulan'),
             'areas' => $request->query('areas', $request->query('area')),
             'stores' => $request->query('stores', $request->query('toko')),
@@ -55,7 +55,7 @@ class SetoranLabaController extends Controller
     }
 
     /**
-     * Proses APPROVE setoran laba oleh Area Manager (upload bukti wajib, keputusan final).
+     * Proses APPROVE setoran laba oleh Admin Area (upload bukti wajib, keputusan final).
      */
     public function approve(ApproveSetoranRequest $request, int $laporanId): JsonResponse|RedirectResponse
     {
@@ -110,7 +110,7 @@ class SetoranLabaController extends Controller
     }
 
     /**
-     * Proses TOLAK setoran laba oleh Area Manager (alasan wajib, hanya bulan berjalan).
+     * Proses TOLAK setoran laba oleh Admin Area (alasan wajib, hanya bulan berjalan).
      */
     public function reject(RejectSetoranRequest $request, int $laporanId): JsonResponse|RedirectResponse
     {
@@ -188,7 +188,7 @@ class SetoranLabaController extends Controller
     }
 
     /**
-     * Unduh / lihat file bukti setoran berotorisasi (Area Manager untuk areanya, Super Admin untuk semua area).
+     * Unduh / lihat file bukti setoran berotorisasi (Admin Area untuk areanya, Super Admin untuk semua area).
      */
     public function bukti(Request $request, int $laporanId): Response
     {

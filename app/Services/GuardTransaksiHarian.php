@@ -39,10 +39,10 @@ class GuardTransaksiHarian
         ?string $field = null,
         ?float $newValue = null
     ): array {
-        // Penguncian khusus Setor Laba bila sudah disetujui Area Manager atau Pusat
+        // Penguncian khusus Setor Laba bila sudah disetujui Admin Area atau Pusat
         if ($field === 'setor_laba_mkl' && $this->isSetorLabaLockedByHq($laporan)) {
             $msg = $laporan->isSetorLabaApproved()
-                ? 'Setor Laba Makelar tanggal ini sudah disetujui Area Manager dan terkunci permanen.'
+                ? 'Setor Laba Makelar tanggal ini sudah disetujui Admin Area dan terkunci permanen.'
                 : 'Setor Laba Makelar sudah dikunci oleh Pusat dan tidak dapat diubah.';
 
             return [
@@ -209,7 +209,7 @@ class GuardTransaksiHarian
 
     /**
      * Paket 3: Setor Laba dikunci permanen bila laporan sudah hq_approved_at ATAU
-     * keputusan Setor Laba sudah disetujui (`approved`) oleh Area Manager.
+     * keputusan Setor Laba sudah disetujui (`approved`) oleh Admin Area.
      */
     public function isSetorLabaLockedByHq(LaporanHarian $laporan): bool
     {
@@ -219,7 +219,7 @@ class GuardTransaksiHarian
     /**
      * Paket 3: SATU-SATUNYA pengecualian aturan "transaksi hanya hari ini" (A12).
      * Mengizinkan koreksi HANYA field `setor_laba_mkl` pada hari yang sudah closed/lampau
-     * di BULAN BERJALAN ketika pengajuan Setor Laba ditolak (`rejected`) oleh Area Manager.
+     * di BULAN BERJALAN ketika pengajuan Setor Laba ditolak (`rejected`) oleh Admin Area.
      */
     public function isAllowedSetorLabaCorrection(LaporanHarian $laporan): bool
     {

@@ -380,10 +380,10 @@
                class="fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 -translate-x-full flex-col border-r border-zinc-200 bg-white transition-transform duration-200 ease-out dark:border-[#1e2433] dark:bg-[#0f131c] lg:sticky lg:top-0 lg:z-30 lg:translate-x-0">
             {{-- Brand Header dengan logowawawa.png --}}
             @php
-                $navCaps = $adminNavCaps ?? ['can_admin' => true, 'is_super_admin' => false, 'is_area_manager' => false];
+                $navCaps = $adminNavCaps ?? ['can_admin' => true, 'is_super_admin' => false, 'is_admin_area' => false];
                 $canAdminNav = (bool) ($navCaps['can_admin'] ?? false);
                 $isSuperAdminNav = (bool) ($navCaps['is_super_admin'] ?? false);
-                $isAreaManagerNav = (bool) ($navCaps['is_area_manager'] ?? false);
+                $isAdminAreaNav = (bool) ($navCaps['is_admin_area'] ?? false);
                 $brandHomeUrl = $canAdminNav ? route('admin.dashboard', $navQuery) : route('admin.setoran.index', $laporanNavQuery);
             @endphp
             <div class="flex h-16 items-center justify-between gap-2 border-b border-zinc-200/80 px-4 dark:border-white/8">
@@ -419,6 +419,7 @@
                     $isSetoranKa = request()->routeIs('admin.setoran.index');
                     $isSetoranMon = request()->routeIs('admin.setoran.monitoring');
                     $isScanner = request()->routeIs('admin.scanner.*');
+                    $isBarkosSync = request()->routeIs('admin.barkos-sync.*');
                 @endphp
 
                 @if($canAdminNav)
@@ -481,12 +482,20 @@
                             </svg>
                             <span>Monitoring Setoran Laba</span>
                         </a>
+
+                        <a href="{{ route('admin.barkos-sync.index') }}"
+                           class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors {{ $isBarkosSync ? 'bg-zinc-100 text-[#0F6E56] dark:bg-white/8 dark:text-emerald-400' : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-300 dark:hover:bg-white/5' }}">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span>Sinkronisasi Barkos</span>
+                        </a>
                     </div>
                 @endif
 
-                @if($isAreaManagerNav)
+                @if($isAdminAreaNav)
                     <div class="{{ $canAdminNav ? 'mt-5' : '' }} px-2.5 pb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Approval Area Manager
+                        Approval Admin Area
                     </div>
                     <div class="space-y-1">
                         <a href="{{ route('admin.setoran.index', $laporanNavQuery) }}"

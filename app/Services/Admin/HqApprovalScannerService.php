@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * Layanan Scanner Persetujuan HO & Pembatalan Persetujuan HO (Paket 4).
  *
  * Aturan ketat:
- * - Persetujuan hanya sah bila: status `closed`, `hq_approved_at` null, DAN `setor_laba_mkl == 0` atau sudah `approved` oleh Area Manager.
+ * - Persetujuan hanya sah bila: status `closed`, `hq_approved_at` null, DAN `setor_laba_mkl == 0` atau sudah `approved` oleh Admin Area.
  * - Idempotent: scan ulang pada laporan yang sudah disetujui mengembalikan `already_approved` beserta nama & waktu penyetuju.
  * - Anti-enumerasi: payload tidak valid, ID tidak ada, atau token salah mengembalikan respons `invalid` yang SERAGAM.
  * - Pembatalan persetujuan hanya Super Admin, wajib alasan, mengosongkan `hq_approved_*`, dan dicatat ke `admin_audit_logs`.
@@ -90,7 +90,7 @@ class HqApprovalScannerService
                 ];
             }
 
-            // Alur Kasir -> Area Manager -> HO: bila ada Setor Laba (!= 0), wajib sudah disetujui Area Manager
+            // Alur Kasir -> Admin Area -> HO: bila ada Setor Laba (!= 0), wajib sudah disetujui Admin Area
             if ($laporan->hasSetorLaba() && ! $laporan->isSetorLabaApproved()) {
                 return [
                     'status' => 'setoran_belum_disetujui',
@@ -211,7 +211,7 @@ class HqApprovalScannerService
                 'body' => [
                     'success' => false,
                     'status' => 'setoran_belum_disetujui',
-                    'message' => 'Setor Laba pada laporan ini belum disetujui Area Manager. Selesaikan persetujuan Area Manager terlebih dahulu.',
+                    'message' => 'Setor Laba pada laporan ini belum disetujui Admin Area. Selesaikan persetujuan Admin Area terlebih dahulu.',
                     'report' => $reportSummary,
                 ],
             ];

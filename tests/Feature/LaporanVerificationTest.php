@@ -49,13 +49,13 @@ class LaporanVerificationTest extends TestCase
             ->first();
     }
 
-    protected function mockAdminCapabilities(bool $isSuperAdmin, bool $isAreaManager): void
+    protected function mockAdminCapabilities(bool $isSuperAdmin, bool $isAdminArea): void
     {
         $mock = Mockery::mock(AdminAccessService::class);
         $mock->shouldReceive('hasAccess')->andReturn($isSuperAdmin);
         $mock->shouldReceive('isSuperAdmin')->andReturn($isSuperAdmin);
-        $mock->shouldReceive('isAreaManager')->andReturn($isAreaManager);
-        $mock->shouldReceive('hasAnyPanelAccess')->andReturn($isSuperAdmin || $isAreaManager);
+        $mock->shouldReceive('isAdminArea')->andReturn($isAdminArea);
+        $mock->shouldReceive('hasAnyPanelAccess')->andReturn($isSuperAdmin || $isAdminArea);
         $mock->shouldReceive('clearCache')->andReturnNull();
         $this->app->instance(AdminAccessService::class, $mock);
     }
@@ -126,15 +126,15 @@ class LaporanVerificationTest extends TestCase
             $this->markTestSkipped('Tidak ada user admin aktif di db_wamb.');
         }
 
-        // User tanpa kapabilitas Super Admin maupun Area Manager -> 403
-        $this->mockAdminCapabilities(isSuperAdmin: false, isAreaManager: false);
+        // User tanpa kapabilitas Super Admin maupun Admin Area -> 403
+        $this->mockAdminCapabilities(isSuperAdmin: false, isAdminArea: false);
         $this->actingAs($admin, 'admin');
         $this->get(route('admin.scanner.index'))->assertStatus(403);
         $this->postJson(route('admin.scanner.approve'), ['payload' => 'MKLR1|1|abc'])->assertStatus(403);
         $this->postJson(route('admin.laporan.revokeHq', 1), ['alasan' => 'Alasan uji'])->assertStatus(403);
 
-        // Area Manager -> 403
-        $this->mockAdminCapabilities(isSuperAdmin: false, isAreaManager: true);
+        // Admin Area -> 403
+        $this->mockAdminCapabilities(isSuperAdmin: false, isAdminArea: true);
         $this->get(route('admin.scanner.index'))->assertStatus(403);
         $this->postJson(route('admin.scanner.approve'), ['payload' => 'MKLR1|1|abc'])->assertStatus(403);
         $this->postJson(route('admin.laporan.revokeHq', 1), ['alasan' => 'Alasan uji'])->assertStatus(403);
@@ -148,7 +148,7 @@ class LaporanVerificationTest extends TestCase
             $this->markTestSkipped('Butuh user toko dan user admin aktif di db_wamb.');
         }
 
-        $this->mockAdminCapabilities(isSuperAdmin: true, isAreaManager: false);
+        $this->mockAdminCapabilities(isSuperAdmin: true, isAdminArea: false);
         $this->actingAs($superAdmin, 'admin');
 
         // Halaman tab Scanner tampil untuk Super Admin

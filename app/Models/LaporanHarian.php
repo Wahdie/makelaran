@@ -76,7 +76,7 @@ class LaporanHarian extends Model
         }
 
         if ($this->isClosed() && $this->hasSetorLaba() && ! $this->isSetorLabaApproved()) {
-            return 'Menunggu Area Manager';
+            return 'Menunggu Admin Area';
         }
 
         return $this->isClosed() ? 'Tutup Laporan' : 'Open';

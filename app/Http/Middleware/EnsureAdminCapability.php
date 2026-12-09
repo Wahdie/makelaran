@@ -11,10 +11,11 @@ use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware pemeriksaan kapabilitas spesifik pada panel `/admin` (2 role: Super Admin & Area Manager):
- * - `area_manager`: hanya Area Manager (`makelaran_area_manager`) dan BUKAN Super Admin (Super Admin 403 pada endpoint keputusan).
+ * Middleware pemeriksaan kapabilitas spesifik pada panel `/admin` (2 peran: Super Admin & Admin Area):
+ * - `admin_area`: otomatis untuk Staff / Kepala Admin Departemen Area (`id_departemen=21`, `id_jabatan` IN `[6, 18]`, `sub_departemen` `ADMA-*`)
+ *   dan BUKAN Super Admin (Super Admin 403 pada endpoint keputusan).
  * - `super_admin`: hanya Super Admin (`makelaran_super_admin`).
- * - `setoran_bukti`: Area Manager ATAU Super Admin (otorisasi area dicek lebih lanjut di controller/service).
+ * - `setoran_bukti`: Admin Area ATAU Super Admin (otorisasi area dicek lebih lanjut di controller/service).
  */
 class EnsureAdminCapability
 {
@@ -38,12 +39,12 @@ class EnsureAdminCapability
         }
 
         $isSuperAdmin = $this->adminAccess->isSuperAdmin($admin);
-        $isAreaManager = $this->adminAccess->isAreaManager($admin);
+        $isAdminArea = $this->adminAccess->isAdminArea($admin);
 
         $allowed = match ($capability) {
-            'area_manager' => $isAreaManager && ! $isSuperAdmin,
+            'admin_area' => $isAdminArea && ! $isSuperAdmin,
             'super_admin' => $isSuperAdmin,
-            'setoran_bukti' => $isAreaManager || $isSuperAdmin,
+            'setoran_bukti' => $isAdminArea || $isSuperAdmin,
             default => false,
         };
 
@@ -61,7 +62,7 @@ class EnsureAdminCapability
         View::share('adminNavCaps', [
             'can_admin' => $isSuperAdmin,
             'is_super_admin' => $isSuperAdmin,
-            'is_area_manager' => $isAreaManager && ! $isSuperAdmin,
+            'is_admin_area' => $isAdminArea && ! $isSuperAdmin,
         ]);
 
         $response = $next($request);
