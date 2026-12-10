@@ -160,9 +160,9 @@
             <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Daftar Scan Sesi Ini</h3>
             <span id="scannerSessionCount" class="font-mono text-xs text-zinc-500 dark:text-zinc-400">0 scan</span>
         </div>
-        <div class="overflow-x-auto">
+        <div class="sticky-table-wrap">
             <table class="w-full border-collapse text-left text-xs">
-                <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-white/4 dark:text-zinc-400">
+                <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-[#151a26] dark:text-zinc-400">
                     <tr>
                         <th class="w-24 px-4 py-2.5 font-semibold">Waktu</th>
                         <th class="px-4 py-2.5 font-semibold">Toko</th>

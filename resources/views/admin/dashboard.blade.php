@@ -191,7 +191,7 @@
             </a>
         </div>
 
-        <div class="overflow-x-auto rounded-b-xl">
+        <div class="sticky-table-wrap rounded-b-xl">
             <table class="w-full border-collapse text-left text-sm">
                 <thead class="border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-600 dark:border-[#1e2433] dark:bg-[#151a26] dark:text-zinc-400">
                     <tr>

@@ -364,6 +364,7 @@ class AdminReportQueryService
             ])
             ->keyBy('kode_toko');
 
+        $earliestDatesByStore = $this->fetchEarliestReportDatesByStore($storeCodes);
         $aggregates = $this->fetchAggregatesForPeriod($tanggalPantau, $tanggalPantau, $storeCodes);
 
         $rows = [];
@@ -372,10 +373,13 @@ class AdminReportQueryService
             $tokoUrl = ($storeMeta['id'] ?? 0) > 0
                 ? route('admin.laporan.toko', ['storeId' => $storeMeta['id'], 'bulan' => $bulanParam])
                 : null;
+            $earliestDate = $earliestDatesByStore[$kodeToko] ?? null;
+            $firstReportDateFormatted = $earliestDate ? Carbon::parse($earliestDate)->format('d/m/Y') : null;
             /** @var LaporanHarian|null $lap */
             $lap = $laporans->get($kodeToko);
 
             if (! $lap) {
+                $isBeforeSystemStart = $earliestDate === null || $tanggalPantau < $earliestDate;
                 $counts['belum_ada_laporan']++;
                 $row = [
                     'kode_toko' => $kodeToko,
@@ -385,7 +389,10 @@ class AdminReportQueryService
                     'kode_area' => $storeMeta['kode_area'],
                     'nama_area' => $storeMeta['nama_area'],
                     'status' => 'belum_ada_laporan',
-                    'status_label' => 'Belum ada laporan',
+                    'status_label' => $isBeforeSystemStart ? 'Sistem belum digunakan' : 'Belum ada laporan',
+                    'is_before_system_start' => $isBeforeSystemStart,
+                    'first_report_date' => $earliestDate,
+                    'first_report_date_formatted' => $firstReportDateFormatted,
                     'laporan_id' => null,
                     'total_pembelian' => 0.0,
                     'total_penjualan' => 0.0,
@@ -393,10 +400,10 @@ class AdminReportQueryService
                     'saldo_akhir' => null,
                     'closed_at' => null,
                     'closed_by_name' => null,
-                    'tanggal_belum_tutup' => $tanggalPantau,
-                    'tanggal_belum_tutup_formatted' => $tanggalPantauFormatted,
-                    'unclosed_days_count' => 1,
-                    'unclosed_dates' => [[
+                    'tanggal_belum_tutup' => $isBeforeSystemStart ? null : $tanggalPantau,
+                    'tanggal_belum_tutup_formatted' => $isBeforeSystemStart ? 'Sistem belum digunakan' : $tanggalPantauFormatted,
+                    'unclosed_days_count' => $isBeforeSystemStart ? 0 : 1,
+                    'unclosed_dates' => $isBeforeSystemStart ? [] : [[
                         'tanggal' => $tanggalPantau,
                         'tanggal_formatted' => $tanggalPantauFormatted,
                         'status' => 'belum_ada_laporan',
@@ -430,6 +437,9 @@ class AdminReportQueryService
                     'nama_area' => $storeMeta['nama_area'],
                     'status' => $isClosed ? 'closed' : 'open',
                     'status_label' => $isClosed ? 'Tutup laporan' : 'Belum tutup laporan',
+                    'is_before_system_start' => false,
+                    'first_report_date' => $earliestDate,
+                    'first_report_date_formatted' => $firstReportDateFormatted,
                     'laporan_id' => $lapId,
                     'total_pembelian' => $ringkasan['total_pembelian'],
                     'total_penjualan' => $ringkasan['total_penjualan'],
@@ -462,6 +472,7 @@ class AdminReportQueryService
         $statusPriority = ['open' => 0, 'belum_ada_laporan' => 1, 'closed' => 2];
         usort($rows, function (array $a, array $b) use ($statusPriority): int {
             return ($statusPriority[$a['status']] <=> $statusPriority[$b['status']])
+                ?: ((int) ($a['is_before_system_start'] ?? false) <=> (int) ($b['is_before_system_start'] ?? false))
                 ?: strcmp($a['nama_area'], $b['nama_area'])
                 ?: strcmp($a['store_call'], $b['store_call']);
         });
@@ -547,17 +558,50 @@ class AdminReportQueryService
             $laporansByStore[(string) $lap->kode_toko][$tglKey] = $lap;
         }
 
+        $earliestDatesByStore = $this->fetchEarliestReportDatesByStore($storeCodes);
         $aggregates = $this->fetchAggregatesForPeriod($startStr, $maxStr, $storeCodes);
 
         $rows = [];
         foreach ($filteredStores as $storeMeta) {
             $kodeToko = $storeMeta['kode_toko'];
             $storeMap = $laporansByStore[$kodeToko] ?? [];
+            $earliestDate = $earliestDatesByStore[$kodeToko] ?? null;
+            $firstReportDateFormatted = $earliestDate ? Carbon::parse($earliestDate)->format('d/m/Y') : null;
+            $isBeforeSystemStart = $earliestDate === null || $maxStr < $earliestDate;
             $tokoUrl = ($storeMeta['id'] ?? 0) > 0
                 ? route('admin.laporan.toko', ['storeId' => $storeMeta['id'], 'bulan' => $bulanPantau])
                 : null;
 
-            if (empty($storeMap)) {
+            if ($isBeforeSystemStart) {
+                $counts['belum_ada_laporan']++;
+                $row = [
+                    'kode_toko' => $kodeToko,
+                    'kode_toko_str' => $storeMeta['kode_toko_str'],
+                    'store_call' => $storeMeta['store_call'],
+                    'nama_toko' => $storeMeta['nama_toko'],
+                    'kode_area' => $storeMeta['kode_area'],
+                    'nama_area' => $storeMeta['nama_area'],
+                    'status' => 'belum_ada_laporan',
+                    'status_label' => 'Sistem belum digunakan',
+                    'is_before_system_start' => true,
+                    'first_report_date' => $earliestDate,
+                    'first_report_date_formatted' => $firstReportDateFormatted,
+                    'laporan_id' => null,
+                    'total_pembelian' => 0.0,
+                    'total_penjualan' => 0.0,
+                    'laba_rugi' => 0.0,
+                    'saldo_akhir' => null,
+                    'closed_at' => null,
+                    'closed_by_name' => null,
+                    'tanggal_belum_tutup' => null,
+                    'tanggal_belum_tutup_formatted' => 'Sistem belum digunakan',
+                    'unclosed_days_count' => 0,
+                    'unclosed_dates' => [],
+                    'toko_url' => $tokoUrl,
+                ];
+            } elseif (empty($storeMap)) {
+                $effectiveDates = array_values(array_filter($allDates, fn (string $dStr): bool => $dStr >= $earliestDate));
+                $firstEffective = $effectiveDates[0] ?? $startStr;
                 $counts['belum_ada_laporan']++;
                 $unclosedDates = array_map(fn (string $dStr): array => [
                     'tanggal' => $dStr,
@@ -568,7 +612,7 @@ class AdminReportQueryService
                     'detail_url' => null,
                     'total_pembelian' => 0.0,
                     'total_penjualan' => 0.0,
-                ], $allDates);
+                ], $effectiveDates);
 
                 $row = [
                     'kode_toko' => $kodeToko,
@@ -579,6 +623,9 @@ class AdminReportQueryService
                     'nama_area' => $storeMeta['nama_area'],
                     'status' => 'belum_ada_laporan',
                     'status_label' => 'Belum ada laporan',
+                    'is_before_system_start' => false,
+                    'first_report_date' => $earliestDate,
+                    'first_report_date_formatted' => $firstReportDateFormatted,
                     'laporan_id' => null,
                     'total_pembelian' => 0.0,
                     'total_penjualan' => 0.0,
@@ -586,9 +633,9 @@ class AdminReportQueryService
                     'saldo_akhir' => null,
                     'closed_at' => null,
                     'closed_by_name' => null,
-                    'tanggal_belum_tutup' => $startStr,
-                    'tanggal_belum_tutup_formatted' => $monthStart->format('d/m/Y'),
-                    'unclosed_days_count' => count($allDates),
+                    'tanggal_belum_tutup' => $firstEffective,
+                    'tanggal_belum_tutup_formatted' => Carbon::parse($firstEffective)->format('d/m/Y'),
+                    'unclosed_days_count' => count($effectiveDates),
                     'unclosed_dates' => $unclosedDates,
                     'toko_url' => $tokoUrl,
                 ];
@@ -605,6 +652,11 @@ class AdminReportQueryService
                 $unclosedDates = [];
 
                 foreach ($allDates as $dStr) {
+                    // Jangan hitung hari-hari sebelum toko mulai menggunakan sistem sebagai belum tutup buku
+                    if ($dStr < $earliestDate) {
+                        continue;
+                    }
+
                     /** @var LaporanHarian|null $lap */
                     $lap = $storeMap[$dStr] ?? null;
 
@@ -674,6 +726,9 @@ class AdminReportQueryService
                     'nama_area' => $storeMeta['nama_area'],
                     'status' => $allClosed ? 'closed' : 'open',
                     'status_label' => $allClosed ? 'Tutup laporan' : 'Belum tutup laporan',
+                    'is_before_system_start' => false,
+                    'first_report_date' => $earliestDate,
+                    'first_report_date_formatted' => $firstReportDateFormatted,
                     'laporan_id' => $lastLapId,
                     'total_pembelian' => $totalBeli,
                     'total_penjualan' => $totalJual,
@@ -699,6 +754,7 @@ class AdminReportQueryService
         $statusPriority = ['open' => 0, 'belum_ada_laporan' => 1, 'closed' => 2];
         usort($rows, function (array $a, array $b) use ($statusPriority): int {
             return ($statusPriority[$a['status']] <=> $statusPriority[$b['status']])
+                ?: ((int) ($a['is_before_system_start'] ?? false) <=> (int) ($b['is_before_system_start'] ?? false))
                 ?: strcmp($a['tanggal_belum_tutup'] ?? '9999-12-31', $b['tanggal_belum_tutup'] ?? '9999-12-31')
                 ?: strcmp($a['nama_area'], $b['nama_area'])
                 ?: strcmp($a['store_call'], $b['store_call']);
@@ -709,6 +765,27 @@ class AdminReportQueryService
             'counts' => $counts,
             'rows' => $rows,
         ];
+    }
+
+    /**
+     * Ambil tanggal laporan paling awal per kode_toko dalam 1 query GROUP BY (bebas N+1).
+     *
+     * @param  array<int, string>  $storeCodes
+     * @return array<string, string>
+     */
+    protected function fetchEarliestReportDatesByStore(array $storeCodes): array
+    {
+        if (empty($storeCodes)) {
+            return [];
+        }
+
+        return LaporanHarian::query()
+            ->whereIn('kode_toko', $storeCodes)
+            ->groupBy('kode_toko')
+            ->selectRaw('kode_toko, MIN(tanggal) as earliest_tanggal')
+            ->pluck('earliest_tanggal', 'kode_toko')
+            ->map(fn ($date): string => Carbon::parse((string) $date)->format('Y-m-d'))
+            ->all();
     }
 
     /**

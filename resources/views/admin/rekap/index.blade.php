@@ -67,7 +67,7 @@
 
     {{-- Tabel Pivot Rekap Bulanan (DataTables + Pengelompokan & Subtotal per Area, tanpa kolom cari) --}}
     <div class="rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
-        <div class="overflow-x-auto rounded-xl">
+        <div class="dt-sticky-table rounded-xl">
             <table id="rekapDataTable" class="w-full text-left text-xs">
                 <thead class="bg-zinc-50 text-xs font-medium text-zinc-600 dark:bg-[#151a26] dark:text-zinc-400">
                     <tr>

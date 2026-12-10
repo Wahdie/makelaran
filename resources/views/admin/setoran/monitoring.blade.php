@@ -110,9 +110,9 @@
         </form>
 
         {{-- Tabel Monitoring (Tanpa tombol approve/tolak) --}}
-        <div class="overflow-x-auto">
+        <div class="sticky-table-wrap">
             <table class="w-full border-collapse text-left text-xs">
-                <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-white/4 dark:text-zinc-400">
+                <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-[#151a26] dark:text-zinc-400">
                     <tr>
                         <th class="px-4 py-3 font-semibold">Tanggal</th>
                         <th class="px-4 py-3 font-semibold">Area</th>

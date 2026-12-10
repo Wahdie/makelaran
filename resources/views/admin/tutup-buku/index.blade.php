@@ -130,9 +130,9 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200/70 pt-3 dark:border-white/8">
                 <div class="text-xs text-zinc-500 dark:text-zinc-400">
                     @if($modePantau === 'bulanan')
-                        Mode bulanan menampilkan <span class="font-medium text-zinc-800 dark:text-zinc-200">tanggal paling awal yang belum ditutup laporan</span> per toko pada {{ $filters['bulan_pantau_label'] }}.
+                        Mode bulanan menampilkan <span class="font-medium text-zinc-800 dark:text-zinc-200">tanggal paling awal yang belum ditutup laporan</span> sejak toko mulai menggunakan sistem pada {{ $filters['bulan_pantau_label'] }}.
                     @else
-                        Memantau tanggal {{ $filters['tanggal_pantau_formatted'] }}. Toko tanpa record tampil sebagai <span class="font-medium text-zinc-800 dark:text-zinc-200">Belum ada laporan</span>.
+                        Memantau tanggal {{ $filters['tanggal_pantau_formatted'] }}. Tanggal sebelum toko mulai memakai sistem ditandai <span class="font-medium text-zinc-800 dark:text-zinc-200">Sistem belum digunakan</span>.
                     @endif
                 </div>
                 <div class="flex items-center gap-2">
@@ -191,7 +191,7 @@
 
     {{-- Tabel DataTables Server-Side Monitoring Tutup Buku --}}
     <div class="rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
-        <div class="overflow-x-auto rounded-xl">
+        <div class="dt-sticky-table rounded-xl">
             <table id="tutupBukuDataTable" class="w-full text-left text-sm">
                 <thead class="bg-zinc-50 text-xs font-medium text-zinc-600 dark:bg-[#151a26] dark:text-zinc-400">
                     <tr>
@@ -317,12 +317,18 @@
             if (row.status === 'open') {
                 return `<span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Belum tutup laporan</span>`;
             }
+            if (row.is_before_system_start) {
+                return `<span class="inline-flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500"><span class="h-1.5 w-1.5 rounded-full bg-zinc-300 dark:bg-zinc-600"></span>Sistem belum digunakan</span>`;
+            }
             return `<span class="inline-flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400"><span class="h-1.5 w-1.5 rounded-full bg-zinc-400"></span>Belum ada laporan</span>`;
         }
 
         const periodeLabel = @json($filters['periode_label']);
 
         function renderUnclosedDateCell(data, type, row) {
+            if (row.is_before_system_start) {
+                return `<span class="text-xs italic text-zinc-400 dark:text-zinc-500">Sistem belum digunakan</span>`;
+            }
             if (!row.tanggal_belum_tutup) {
                 return `<span class="text-xs text-zinc-400">&mdash;</span>`;
             }

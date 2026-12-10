@@ -250,6 +250,11 @@ class PrintAndExportTest extends TestCase
             $this->markTestSkipped('No user found.');
         }
 
+        LaporanHarian::firstOrCreate(
+            ['tanggal' => '2026-11-25', 'kode_toko' => $user->kode_toko],
+            ['saldo_awal' => 0, 'status' => 'closed']
+        );
+
         $response = $this->actingAs($user, 'makelaran')
             ->withSession([
                 'kode_toko' => $user->kode_toko,
@@ -294,6 +299,10 @@ class PrintAndExportTest extends TestCase
         }
 
         $tanggal = '2026-11-25';
+        LaporanHarian::firstOrCreate(
+            ['tanggal' => $tanggal, 'kode_toko' => $user->kode_toko],
+            ['saldo_awal' => 0, 'status' => 'closed']
+        );
         $export = new LaporanMakelaranExport($tanggal, null, $user->kode_toko, $tanggal);
         $sheets = $export->sheets();
 
@@ -313,6 +322,11 @@ class PrintAndExportTest extends TestCase
         if (! $user) {
             $this->markTestSkipped('No user found.');
         }
+
+        LaporanHarian::firstOrCreate(
+            ['tanggal' => '2026-11-25', 'kode_toko' => $user->kode_toko],
+            ['saldo_awal' => 0, 'status' => 'closed']
+        );
 
         // Test riwayat.index
         $responseIndex = $this->actingAs($user, 'makelaran')

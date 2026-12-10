@@ -90,6 +90,9 @@ class TutupBukuController extends Controller
         usort($allRows, function (array $a, array $b) use ($sortKey, $orderDir, $statusPriority): int {
             if ($sortKey === 'status') {
                 $cmp = ($statusPriority[$a['status']] ?? 9) <=> ($statusPriority[$b['status']] ?? 9);
+                if ($cmp === 0) {
+                    $cmp = ((int) ($a['is_before_system_start'] ?? false)) <=> ((int) ($b['is_before_system_start'] ?? false));
+                }
             } elseif ($sortKey === 'tanggal_belum_tutup') {
                 $va = $a['tanggal_belum_tutup'] ?? '9999-12-31';
                 $vb = $b['tanggal_belum_tutup'] ?? '9999-12-31';
@@ -118,6 +121,8 @@ class TutupBukuController extends Controller
                 'nama_area' => $row['nama_area'],
                 'status' => $row['status'],
                 'status_label' => $row['status_label'],
+                'is_before_system_start' => (bool) ($row['is_before_system_start'] ?? false),
+                'first_report_date_formatted' => $row['first_report_date_formatted'] ?? null,
                 'tanggal_belum_tutup' => $row['tanggal_belum_tutup'] ?? null,
                 'tanggal_belum_tutup_formatted' => $row['tanggal_belum_tutup_formatted'] ?? '-',
                 'unclosed_days_count' => (int) ($row['unclosed_days_count'] ?? 0),

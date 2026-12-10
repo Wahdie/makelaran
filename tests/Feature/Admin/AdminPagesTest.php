@@ -169,8 +169,15 @@ class AdminPagesTest extends TestCase
         $tbDataRes->assertJsonPath('recordsTotal', 2);
         $tbDataRes->assertJsonPath('counts.closed', 1);
         $tbDataRes->assertJsonPath('counts.belum_ada_laporan', 1);
+        $tbDailyRows = collect($tbDataRes->json('data'))->keyBy('kode_toko');
+        $this->assertTrue($tbDailyRows[$toko2['kode_toko']]['is_before_system_start']);
+        $this->assertSame('Sistem belum digunakan', $tbDailyRows[$toko2['kode_toko']]['status_label']);
+        $this->assertNull($tbDailyRows[$toko2['kode_toko']]['tanggal_belum_tutup']);
+        $this->assertSame(0, $tbDailyRows[$toko2['kode_toko']]['unclosed_days_count']);
 
-        // 3b. /admin/tutup-buku mode bulanan menampilkan tanggal awal yang belum ditutup per toko
+        // 3b. /admin/tutup-buku mode bulanan:
+        // - Toko 1 mulai memakai sistem 15/04/2024 (closed), sehingga 01-14/04 TIDAK dihitung belum tutup; tgl awal belum tutup = 16/04/2024
+        // - Toko 2 belum memakai sistem di 04/2024 -> "Sistem belum digunakan" (tanpa tanggal awal belum tutup)
         $tbMonthlyRes = $this->getJson(route('admin.tutup-buku.data', [
             'mode_pantau' => 'bulanan',
             'bulan_pantau' => '2024-04',
@@ -182,11 +189,33 @@ class AdminPagesTest extends TestCase
         $tbMonthlyRes->assertStatus(200);
         $tbMonthlyRes->assertJsonPath('recordsTotal', 2);
         $tbMonthlyRows = collect($tbMonthlyRes->json('data'))->keyBy('kode_toko');
-        $this->assertSame('2024-04-01', $tbMonthlyRows[$toko1['kode_toko']]['tanggal_belum_tutup']);
-        $this->assertSame('01/04/2024', $tbMonthlyRows[$toko1['kode_toko']]['tanggal_belum_tutup_formatted']);
+        $this->assertFalse($tbMonthlyRows[$toko1['kode_toko']]['is_before_system_start']);
+        $this->assertSame('2024-04-16', $tbMonthlyRows[$toko1['kode_toko']]['tanggal_belum_tutup']);
+        $this->assertSame('16/04/2024', $tbMonthlyRows[$toko1['kode_toko']]['tanggal_belum_tutup_formatted']);
         $this->assertNotEmpty($tbMonthlyRows[$toko1['kode_toko']]['unclosed_dates']);
-        $this->assertSame('2024-04-01', $tbMonthlyRows[$toko1['kode_toko']]['unclosed_dates'][0]['tanggal']);
-        $this->assertSame('2024-04-01', $tbMonthlyRows[$toko2['kode_toko']]['tanggal_belum_tutup']);
+        $this->assertSame('2024-04-16', $tbMonthlyRows[$toko1['kode_toko']]['unclosed_dates'][0]['tanggal']);
+
+        $this->assertTrue($tbMonthlyRows[$toko2['kode_toko']]['is_before_system_start']);
+        $this->assertSame('Sistem belum digunakan', $tbMonthlyRows[$toko2['kode_toko']]['status_label']);
+        $this->assertNull($tbMonthlyRows[$toko2['kode_toko']]['tanggal_belum_tutup']);
+        $this->assertSame('Sistem belum digunakan', $tbMonthlyRows[$toko2['kode_toko']]['tanggal_belum_tutup_formatted']);
+        $this->assertSame(0, $tbMonthlyRows[$toko2['kode_toko']]['unclosed_days_count']);
+        $this->assertSame([], $tbMonthlyRows[$toko2['kode_toko']]['unclosed_dates']);
+
+        // 3c. Bulan sebelum Toko 1 mulai memakai sistem (2024-03) -> Toko 1 juga "Sistem belum digunakan"
+        $tbPrevMonthRes = $this->getJson(route('admin.tutup-buku.data', [
+            'mode_pantau' => 'bulanan',
+            'bulan_pantau' => '2024-03',
+            'stores' => [$toko1['kode_toko']],
+            'draw' => 1,
+            'start' => 0,
+            'length' => 25,
+        ]));
+        $tbPrevMonthRes->assertStatus(200);
+        $tbPrevMonthRes->assertJsonPath('data.0.is_before_system_start', true);
+        $tbPrevMonthRes->assertJsonPath('data.0.status_label', 'Sistem belum digunakan');
+        $tbPrevMonthRes->assertJsonPath('data.0.tanggal_belum_tutup', null);
+        $tbPrevMonthRes->assertJsonPath('data.0.unclosed_days_count', 0);
 
         // 4. /admin/laporan/{id} (Detail baca-saja + NIP tersamar)
         $detailRes = $this->get(route('admin.laporan.show', $laporan->id));

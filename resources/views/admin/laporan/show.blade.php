@@ -265,9 +265,9 @@
                 <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Daftar pembelian</h2>
                 <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $laporan->pembelian->count() }} entri</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="sticky-table-wrap">
                 <table class="w-full border-collapse text-left text-xs">
-                    <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-white/4 dark:text-zinc-400">
+                    <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-[#151a26] dark:text-zinc-400">
                         <tr>
                             <th class="w-10 px-3 py-2.5 text-center font-medium">No</th>
                             <th class="px-3 py-2.5 font-medium">Supplier</th>

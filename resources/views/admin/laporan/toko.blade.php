@@ -186,6 +186,7 @@
                     <option value="waiting_area">Menunggu Admin Area</option>
                     <option value="open">Belum Tutup Laporan</option>
                     <option value="no_tx">Tanpa Transaksi</option>
+                    <option value="before_system">Sistem Belum Digunakan</option>
                 </select>
 
                 <div class="relative w-full sm:w-56">
@@ -202,9 +203,9 @@
         </div>
 
         {{-- Tabel Seluruh Hari dalam Bulan --}}
-        <div class="overflow-x-auto">
+        <div class="sticky-table-wrap">
             <table id="dayHierarchyTable" class="w-full border-collapse text-left text-xs">
-                <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-white/4 dark:text-zinc-400">
+                <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-[#151a26] dark:text-zinc-400">
                     <tr>
                         <th class="px-4 py-3 font-semibold">Tanggal</th>
                         <th class="px-4 py-3 text-right font-semibold">Saldo Awal</th>
@@ -220,7 +221,7 @@
                 <tbody class="divide-y divide-zinc-200/70 tabular-nums dark:divide-white/8">
                     @forelse($days as $day)
                         @php
-                            $rowMuted = $day['status_key'] === 'no_tx';
+                            $rowMuted = in_array($day['status_key'], ['no_tx', 'before_system'], true);
                             $searchTokens = implode(' ', array_filter([
                                 $day['tanggal_formatted'],
                                 $day['tanggal_raw'],
@@ -267,6 +268,10 @@
                                     </span>
                                 @elseif($day['status_key'] === 'open')
                                     <span class="inline-flex items-center rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+                                        {{ $day['status_label'] }}
+                                    </span>
+                                @elseif($day['status_key'] === 'before_system')
+                                    <span class="inline-flex items-center rounded-md border border-dashed border-zinc-300 bg-transparent px-2.5 py-1 text-[11px] font-medium text-zinc-400 dark:border-white/15 dark:text-zinc-500">
                                         {{ $day['status_label'] }}
                                     </span>
                                 @else

@@ -47,6 +47,7 @@ class RiwayatBulananService
      *     totalLabaRugiBulan: float,
      *     saldoAkhirBulan: float,
      *     firstReportDate: ?string,
+     *     firstReportDateRaw: ?string,
      *     isBeforeSystemStart: bool
      * }
      */
@@ -88,6 +89,7 @@ class RiwayatBulananService
         $earliestRaw = LaporanHarian::where('kode_toko', $kodeToko)->min('tanggal');
         $earliestDate = $earliestRaw ? Carbon::parse((string) $earliestRaw)->startOfDay() : null;
         $firstReportDate = $earliestDate ? $earliestDate->format('d/m/Y') : null;
+        $firstReportDateRaw = $earliestDate ? $earliestDate->format('Y-m-d') : null;
         $isBeforeSystemStart = $earliestDate === null || $maxDate->lt($earliestDate);
 
         if ($hideBeforeSystemStart && $isBeforeSystemStart) {
@@ -108,6 +110,7 @@ class RiwayatBulananService
                 'totalPembulatanBulan' => 0.0,
                 'saldoAkhirBulan' => 0.0,
                 'firstReportDate' => $firstReportDate,
+                'firstReportDateRaw' => $firstReportDateRaw,
                 'isBeforeSystemStart' => true,
             ];
         }
@@ -287,7 +290,8 @@ class RiwayatBulananService
             'totalPembulatanBulan' => $totalPembulatanBulan,
             'saldoAkhirBulan' => $saldoAkhirBulan,
             'firstReportDate' => $firstReportDate,
-            'isBeforeSystemStart' => false,
+            'firstReportDateRaw' => $firstReportDateRaw,
+            'isBeforeSystemStart' => $isBeforeSystemStart,
         ];
     }
 }

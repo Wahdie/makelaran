@@ -302,8 +302,15 @@ class AdminLaporanHierarchyTest extends TestCase
 
         // Cek status per hari spesifik di Level 3
         $daysByDate = collect($level3Data['days'])->keyBy('tanggal_raw');
-        $this->assertSame('Tanpa Transaksi', $daysByDate['2024-02-01']['status_label']);
+        // 01/02/2024 berada sebelum laporan pertama Toko A1 (02/02/2024) -> Sistem Belum Digunakan
+        $this->assertSame('before_system', $daysByDate['2024-02-01']['status_key']);
+        $this->assertSame('Sistem Belum Digunakan', $daysByDate['2024-02-01']['status_label']);
         $this->assertNull($daysByDate['2024-02-01']['detail_url']); // Tidak ada record DB -> tanpa tombol Detail
+
+        // 03/02/2024 berada setelah laporan pertama Toko A1 namun tidak ada record DB -> Tanpa Transaksi
+        $this->assertSame('no_tx', $daysByDate['2024-02-03']['status_key']);
+        $this->assertSame('Tanpa Transaksi', $daysByDate['2024-02-03']['status_label']);
+        $this->assertNull($daysByDate['2024-02-03']['detail_url']);
 
         $this->assertSame('Laporan Selesai', $daysByDate['2024-02-02']['status_label']);
         $this->assertSame(route('admin.laporan.show', $lapA1Done->id), $daysByDate['2024-02-02']['detail_url']);
@@ -318,6 +325,7 @@ class AdminLaporanHierarchyTest extends TestCase
         $resL3->assertStatus(200);
         $resL3->assertSee('01/02/2024');
         $resL3->assertSee('29/02/2024');
+        $resL3->assertSee('Sistem Belum Digunakan');
         $resL3->assertSee('Tanpa Transaksi');
         $resL3->assertSee('Laporan Selesai');
         $resL3->assertSee('Menunggu Scan HO');

@@ -310,11 +310,12 @@ class AdminLaporanHierarchyService
         );
 
         $tz = config('app.timezone', 'Asia/Jakarta');
+        $firstReportDateRaw = $monthly['firstReportDateRaw'] ?? null;
         $days = [];
         $setorLabaEntries = [];
         $setorModalDates = [];
         foreach ($monthly['dailySummaries'] as $day) {
-            $statusMeta = $this->resolveDailyStatus($day);
+            $statusMeta = $this->resolveDailyStatus($day, $firstReportDateRaw);
             $hqApprovedAt = $day['hq_approved_at'] ?? null;
             $tanggalFormatted = $day['tanggal']->format('d/m/Y');
             $tanggalRaw = $day['tanggal']->format('Y-m-d');
@@ -401,8 +402,9 @@ class AdminLaporanHierarchyService
      * Tentukan status harian pada Level 3.
      *
      * Nilai yang mungkin:
-     * - Tanpa Transaksi (tidak ada record di DB)
-     * - Belum Tutup Buku (record open, baik ada transaksi maupun nihil sesuai SOP wajib tutup buku)
+     * - Sistem Belum Digunakan (tidak ada record di DB dan tanggal berada sebelum laporan pertama toko)
+     * - Tanpa Transaksi (tidak ada record di DB setelah toko mulai menggunakan sistem)
+     * - Belum Tutup Laporan (record open, baik ada transaksi maupun nihil sesuai SOP wajib tutup buku)
      * - Menunggu Admin Area (closed + Setor Laba belum disetujui)
      * - Menunggu Scan HO (closed, hq_approved_at kosong)
      * - Laporan Selesai (closed, hq_approved_at terisi)
@@ -410,9 +412,17 @@ class AdminLaporanHierarchyService
      * @param  array<string, mixed>  $day
      * @return array{key: string, label: string}
      */
-    public function resolveDailyStatus(array $day): array
+    public function resolveDailyStatus(array $day, ?string $firstReportDateRaw = null): array
     {
         if (empty($day['id'])) {
+            $tanggalRaw = $day['tanggal'] instanceof Carbon
+                ? $day['tanggal']->format('Y-m-d')
+                : Carbon::parse((string) $day['tanggal'])->format('Y-m-d');
+
+            if ($firstReportDateRaw === null || $tanggalRaw < $firstReportDateRaw) {
+                return ['key' => 'before_system', 'label' => 'Sistem Belum Digunakan'];
+            }
+
             return ['key' => 'no_tx', 'label' => 'Tanpa Transaksi'];
         }
 

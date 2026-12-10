@@ -101,7 +101,7 @@
             </span>
         </div>
 
-        <div class="overflow-x-auto rounded-b-xl">
+        <div class="sticky-table-wrap rounded-b-xl">
             <table class="w-full border-collapse text-left text-xs">
                 <thead>
                     <tr class="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-600 whitespace-nowrap dark:border-[#1e2433] dark:bg-[#151a26] dark:text-zinc-400">
