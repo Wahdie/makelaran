@@ -50,8 +50,8 @@ class LoginController extends Controller
         $password = (string) $request->input('password');
         $throttleKey = 'admin_login:'.strtolower($identifier);
 
-        // 1. Cek login akun toko (guard `makelaran` -> db_wamb.store)
-        if (Auth::guard('makelaran')->attempt(['username' => $identifier, 'password' => $password], $request->boolean('remember'))) {
+        // 1. Cek login akun toko (guard `makelaran` -> db_wamb.store, strictly read-only tanpa remember_token)
+        if (Auth::guard('makelaran')->attempt(['username' => $identifier, 'password' => $password], false)) {
             if (Auth::guard('admin')->check()) {
                 Auth::guard('admin')->logout();
                 $request->session()->forget(['admin_user_id', 'admin_nip', 'admin_nama']);

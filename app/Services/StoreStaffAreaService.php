@@ -93,6 +93,42 @@ class StoreStaffAreaService
     }
 
     /**
+     * Cari NIP kasir berdasarkan nama (dan opsional preferred NIP dari dropdown UI)
+     * pada daftar petugas area kecil toko (prioritas toko sendiri).
+     */
+    public function resolveKasirNip(
+        string $kodeToko,
+        string $kasirName,
+        ?string $preferredNip = null,
+        ?string $nipKplToko = null,
+    ): ?string {
+        $normalizedName = $this->normalizeName($kasirName);
+        $preferredNip = trim((string) ($preferredNip ?? ''));
+        $data = $this->getStaffForStore($kodeToko, $nipKplToko);
+
+        $fallbackByName = null;
+        foreach ($data['kasir_groups'] ?? [] as $group) {
+            foreach ($group['users'] ?? [] as $user) {
+                $userNip = trim((string) ($user['nip'] ?? ''));
+                $userName = $this->normalizeName((string) ($user['nama'] ?? ''));
+                if ($userNip === '') {
+                    continue;
+                }
+
+                if ($preferredNip !== '' && $userNip === $preferredNip && ($normalizedName === '' || $userName === $normalizedName)) {
+                    return $userNip;
+                }
+
+                if ($fallbackByName === null && $normalizedName !== '' && $userName === $normalizedName) {
+                    $fallbackByName = $userNip;
+                }
+            }
+        }
+
+        return $fallbackByName;
+    }
+
+    /**
      * Ambil daftar kode_toko dalam area kecil toko login (toko sendiri di indeks pertama).
      *
      * @return array<int, string>

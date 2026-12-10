@@ -71,45 +71,66 @@ class HarianController extends Controller
 
         // Cegah tanggal masa depan
         $today = Carbon::today();
-        if ($parsedCarbon->gt($today)) {
+        $parsedDay = $parsedCarbon->copy()->startOfDay();
+        if ($parsedDay->gt($today)) {
             return redirect()->route('harian.index', ['tanggal' => $today->format('Y-m-d')])
                 ->with('warning', 'Tanggal tidak boleh melebihi hari ini.');
         }
 
-        // Auto-sync hari dalam bulan bersangkutan agar saldo berjalan runtut
-        self::syncMonthlyRecords($parsedCarbon->year, $parsedCarbon->month, $kodeToko, $user?->id);
+        // Cek batas awal penggunaan sistem di toko ini (tanggal laporan paling awal di DB)
+        $isToday = $parsedDay->isToday();
+        $earliestRaw = LaporanHarian::where('kode_toko', $kodeToko)->min('tanggal');
+        $earliestDate = $earliestRaw ? Carbon::parse((string) $earliestRaw)->startOfDay() : null;
+        $firstReportDate = $earliestDate ? $earliestDate->format('d/m/Y') : null;
+        $isBeforeSystemStart = ! $isToday && ($earliestDate === null || $parsedDay->lt($earliestDate));
 
-        // Ambil atau buat record laporan harian
-        $laporan = LaporanHarian::where('tanggal', $tanggal)
-            ->where('kode_toko', $kodeToko)
-            ->first();
+        if ($isBeforeSystemStart) {
+            // Tanggal berada sebelum sistem mulai digunakan di toko ini:
+            // JANGAN membuat record baru di database, cukup tampilkan keterangan arsip kosong (read-only).
+            $laporan = new LaporanHarian([
+                'tanggal' => $tanggal,
+                'saldo_awal' => 0,
+                'pinjam_modal_kasir' => 0,
+                'tambahan_modal' => 0,
+                'setor_laba_mkl' => 0,
+                'setor_modal_mkl' => 0,
+                'pembulatan' => 0,
+                'kode_toko' => $kodeToko,
+                'status' => 'closed',
+            ]);
+        } else {
+            // Auto-sync hari sejak awal penggunaan sistem hingga hari ini agar saldo berjalan runtut
+            self::syncMonthlyRecords($parsedDay->year, $parsedDay->month, $kodeToko, $user?->id);
 
-        if (! $laporan) {
-            $prevLaporan = LaporanHarian::where('tanggal', '<', $tanggal)
+            $laporan = LaporanHarian::where('tanggal', $tanggal)
                 ->where('kode_toko', $kodeToko)
-                ->orderByDesc('tanggal')
                 ->first();
 
-            $saldoAwal = $prevLaporan ? $prevLaporan->hitungSaldoAkhir() : 0;
+            if (! $laporan) {
+                $prevLaporan = LaporanHarian::where('tanggal', '<', $tanggal)
+                    ->where('kode_toko', $kodeToko)
+                    ->orderByDesc('tanggal')
+                    ->first();
 
-            // Buat record otomatis (baik hari ini maupun tanggal lampau yang belum dibuka web-nya)
-            // agar kasir/kepala toko tetap dapat melakukan tutup buku pada tanggal tersebut.
-            $laporan = LaporanHarian::firstOrCreate(
-                [
-                    'tanggal' => $tanggal,
-                    'kode_toko' => $kodeToko,
-                ],
-                [
-                    'saldo_awal' => $saldoAwal,
-                    'pinjam_modal_kasir' => 0,
-                    'tambahan_modal' => 0,
-                    'setor_laba_mkl' => 0,
-                    'setor_modal_mkl' => 0,
-                    'pembulatan' => 0,
-                    'created_by' => $user?->id,
-                    'status' => 'open',
-                ]
-            );
+                $saldoAwal = $prevLaporan ? $prevLaporan->hitungSaldoAkhir() : 0;
+
+                $laporan = LaporanHarian::firstOrCreate(
+                    [
+                        'tanggal' => $tanggal,
+                        'kode_toko' => $kodeToko,
+                    ],
+                    [
+                        'saldo_awal' => $saldoAwal,
+                        'pinjam_modal_kasir' => 0,
+                        'tambahan_modal' => 0,
+                        'setor_laba_mkl' => 0,
+                        'setor_modal_mkl' => 0,
+                        'pembulatan' => 0,
+                        'created_by' => $user?->id,
+                        'status' => 'open',
+                    ]
+                );
+            }
         }
 
         // Cek apakah ada laporan hari-hari sebelumnya yang belum ditutup buku (termasuk hari open nihil sesuai SOP)
@@ -138,6 +159,8 @@ class HarianController extends Controller
         if ($laporan->exists) {
             $laporan->load(['pembelian', 'notaPenjualan.items', 'setoranLabaApproval']);
         } else {
+            $laporan->setRelation('pembelian', collect());
+            $laporan->setRelation('notaPenjualan', collect());
             $laporan->setRelation('setoranLabaApproval', null);
         }
 
@@ -173,8 +196,7 @@ class HarianController extends Controller
         $totalSetorLabaBulan = (float) $laporanBulan->sum('setor_laba_mkl');
         $labaBelumDisetorBulan = $totalLabaRugiBulan - $totalSetorLabaBulan;
 
-        // Cek status tanggal hari ini dan guard blokir transaksi (A12: 1 query EXISTS tanpa N+1)
-        $isToday = $parsedCarbon->isToday();
+        // Cek guard blokir transaksi (A12: 1 query EXISTS tanpa N+1)
         $blockingUnclosedDate = $isToday
             ? $this->guardTransaksi->findOldestUnclosedTransactionalDate($kodeToko, $tanggal)
             : null;
@@ -210,6 +232,8 @@ class HarianController extends Controller
             'laporan',
             'tanggal',
             'isToday',
+            'isBeforeSystemStart',
+            'firstReportDate',
             'blockingUnclosedDate',
             'canTransact',
             'setoranLabaApproval',
@@ -342,7 +366,6 @@ class HarianController extends Controller
         }
 
         $cDate = Carbon::parse($tanggalParsed);
-        self::syncMonthlyRecords($cDate->year, $cDate->month, $kodeToko, $user?->id);
 
         $laporan = LaporanHarian::where('tanggal', $tanggalParsed)
             ->where('kode_toko', $kodeToko)

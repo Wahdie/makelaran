@@ -58,6 +58,14 @@ class User extends Authenticatable
     ];
 
     /**
+     * Pastikan Laravel tidak pernah menulis remember_token ke db_wamb.store (read-only).
+     */
+    public function getRememberTokenName(): ?string
+    {
+        return null;
+    }
+
+    /**
      * Get the password for the user.
      */
     public function getAuthPassword()

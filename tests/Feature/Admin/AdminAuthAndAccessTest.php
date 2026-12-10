@@ -108,6 +108,11 @@ class AdminAuthAndAccessTest extends TestCase
         $loginPage = $this->get(route('login'));
         $loginPage->assertStatus(200);
         $loginPage->assertSee('Username Toko / NIP Admin');
+        $loginPage->assertDontSee('name="remember"', false);
+        $loginPage->assertDontSee('Ingat akun ini');
+
+        $this->assertNull((new User)->getRememberTokenName());
+        $this->assertNull((new AdminUser)->getRememberTokenName());
     }
 
     public function test_store_account_logged_into_makelaran_guard_cannot_access_admin(): void

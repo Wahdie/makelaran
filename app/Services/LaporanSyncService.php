@@ -12,9 +12,11 @@ class LaporanSyncService
     /**
      * Sinkronisasi otomatis record laporan harian dalam satu bulan hingga hari ini (rolling balance).
      *
-     * Hari-hari dalam bulan yang belum dibuka web-nya oleh toko tetap dibuatkan record `open`
-     * dengan saldo awal berjalan yang akurat agar kasir/kepala toko dapat melakukan Tutup Buku
-     * pada tanggal tersebut.
+     * Aturan batas awal sistem (per toko):
+     * - Awal laporan dimulai dari tanggal pertama kali toko memiliki record di `laporan_harian`.
+     * - Bulan/tanggal SEBELUM awal penggunaan sistem TIDAK PERNAH dibuatkan record laporan.
+     * - Untuk toko baru yang belum memiliki record sama sekali, record perdana HANYA dibuat
+     *   untuk hari ini ketika menyinkronkan bulan berjalan (tidak pernah untuk bulan lampau).
      *
      * Menggunakan agregasi batch SQL GROUP BY (jumlah query konstan, bebas N+1) dan rumus tunggal
      * hitungRingkasanDenganTotal() di model LaporanHarian.
@@ -31,7 +33,30 @@ class LaporanSyncService
         }
 
         // Sinkronkan maksimal sampai hari ini jika bulan berjalan, atau sampai akhir bulan jika bulan lampau
-        $maxDate = $monthEnd->gt($today) ? $today : $monthEnd;
+        $maxDate = $monthEnd->gt($today) ? $today->copy() : $monthEnd->copy();
+
+        // Tentukan tanggal pertama kali toko mulai menggunakan sistem
+        $earliestRaw = LaporanHarian::where('kode_toko', $kodeToko)->min('tanggal');
+        $earliestDate = $earliestRaw ? Carbon::parse((string) $earliestRaw)->startOfDay() : null;
+
+        if ($earliestDate === null) {
+            // Toko belum pernah memakai sistem: jangan pernah membuat record untuk bulan lampau.
+            // Hanya buat record perdana untuk hari ini bila sedang menyinkronkan bulan berjalan.
+            if ($tahun !== (int) $today->year || $bulan !== (int) $today->month) {
+                return;
+            }
+            $cursor = $today->copy()->startOfDay();
+        } else {
+            // Seluruh bulan berada sebelum tanggal awal penggunaan sistem toko -> jangan buat record apa pun.
+            if ($maxDate->lt($earliestDate)) {
+                return;
+            }
+
+            // Mulai backfill dari tanggal 1 bulan ini, atau dari tanggal awal sistem bila mulai di tengah bulan.
+            $cursor = $monthStart->lt($earliestDate)
+                ? $earliestDate->copy()
+                : $monthStart->copy();
+        }
 
         // Ambil semua laporan yang sudah ada pada rentang bulan ini sekaligus (urut tanggal ASC)
         $existingLaporans = LaporanHarian::where('kode_toko', $kodeToko)
@@ -85,20 +110,6 @@ class LaporanSyncService
         } elseif ($existingLaporans->isNotEmpty()) {
             $firstExisting = $existingLaporans->first();
             $runningSaldo = (float) $firstExisting->saldo_awal;
-        }
-
-        // Tentukan tanggal mulai backfill agar toko yang baru pertama kali aktif di tengah bulan
-        // tidak dipaksa menutup tanggal-tanggal sebelum hari pertamanya memakai aplikasi:
-        // - Sudah punya riwayat bulan sebelumnya -> mulai dari tanggal 1 bulan ini.
-        // - Baru mulai aktif di bulan ini -> mulai dari tanggal record pertamanya di bulan ini.
-        // - Belum pernah punya record sama sekali -> hanya buat record untuk $maxDate (hari ini / akhir bulan).
-        if ($lastPrevLaporan) {
-            $cursor = $monthStart->copy();
-        } elseif ($existingLaporans->isNotEmpty()) {
-            $firstDateKey = (string) $existingLaporans->keys()->first();
-            $cursor = Carbon::parse($firstDateKey)->startOfDay();
-        } else {
-            $cursor = $maxDate->copy()->startOfDay();
         }
 
         // Iterasi setiap hari dari $cursor sampai $maxDate:

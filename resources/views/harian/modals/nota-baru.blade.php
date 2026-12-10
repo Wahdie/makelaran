@@ -34,7 +34,7 @@
                             @foreach($kasirGroups ?? [] as $group)
                                 <optgroup label="{{ $group['label'] }}">
                                     @foreach($group['users'] as $userKasir)
-                                        <option value="{{ $userKasir['nama'] }}">
+                                        <option value="{{ $userKasir['nama'] }}" data-nip="{{ $userKasir['nip'] }}">
                                             {{ $userKasir['nip'] }} - {{ $userKasir['nama'] }}{{ !empty($userKasir['panggilan']) ? ' ('.$userKasir['panggilan'].')' : '' }} ({{ $userKasir['nama_jabatan'] ?: 'Kasir' }})
                                         </option>
                                     @endforeach

@@ -186,7 +186,11 @@
                     @empty
                         <tr>
                             <td colspan="12" class="px-4 py-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                                Belum ada laporan harian pada periode {{ $namaBulan[$bulan] }} {{ $tahun }}
+                                @if(!empty($isBeforeSystemStart) && !empty($firstReportDate))
+                                    Belum ada laporan harian pada periode <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $namaBulan[$bulan] }} {{ $tahun }}</span> karena sistem mulai digunakan di toko ini pada tanggal <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $firstReportDate }}</span>.
+                                @else
+                                    Belum ada laporan harian pada periode <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $namaBulan[$bulan] }} {{ $tahun }}</span>.
+                                @endif
                             </td>
                         </tr>
                     @endforelse

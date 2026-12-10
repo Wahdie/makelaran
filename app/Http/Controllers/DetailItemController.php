@@ -11,10 +11,17 @@ use Illuminate\Support\Facades\DB;
 /**
  * Tab Detail Item Penjualan pada halaman kasir/toko (A11).
  * Kolom identik dengan sheet "Detail Item Penjualan" (DetailItemPenjualanSheet),
- * dengan filter bulan/tahun, pencarian, pagination server-side, dan isolasi ketat per kode_toko.
+ * dengan filter harian (default hari ini), rentang waktu, bulanan, pencarian,
+ * pagination server-side, dan isolasi ketat per kode_toko.
  */
 class DetailItemController extends Controller
 {
+    public const MODE_HARIAN = 'harian';
+
+    public const MODE_RENTANG = 'rentang';
+
+    public const MODE_BULANAN = 'bulanan';
+
     public function index(Request $request): View
     {
         $user = Auth::guard('makelaran')->user();
@@ -24,13 +31,26 @@ class DetailItemController extends Controller
             abort(403, 'Akses ditolak: Kode toko tidak ditemukan.');
         }
 
-        $bulan = (int) $request->query('bulan', (int) date('m'));
-        $tahun = (int) $request->query('tahun', (int) date('Y'));
+        $today = Carbon::today();
+        $todayStr = $today->format('Y-m-d');
+
+        $mode = $this->resolveFilterMode($request);
+
+        $tanggal = $this->parseDateOrDefault($request->query('tanggal'), $todayStr);
+        $tanggalMulai = $this->parseDateOrDefault($request->query('tanggal_mulai'), $today->copy()->startOfMonth()->format('Y-m-d'));
+        $tanggalSelesai = $this->parseDateOrDefault($request->query('tanggal_selesai'), $todayStr);
+
+        if ($tanggalMulai > $tanggalSelesai) {
+            [$tanggalMulai, $tanggalSelesai] = [$tanggalSelesai, $tanggalMulai];
+        }
+
+        $bulan = (int) $request->query('bulan', (int) $today->format('m'));
+        $tahun = (int) $request->query('tahun', (int) $today->format('Y'));
         if ($bulan < 1 || $bulan > 12) {
-            $bulan = (int) date('m');
+            $bulan = (int) $today->format('m');
         }
         if ($tahun < 2020 || $tahun > 2100) {
-            $tahun = (int) date('Y');
+            $tahun = (int) $today->format('Y');
         }
 
         $search = trim((string) $request->query('q', ''));
@@ -39,8 +59,36 @@ class DetailItemController extends Controller
             $perPage = 25;
         }
 
-        $startDate = Carbon::createFromDate($tahun, $bulan, 1)->startOfMonth()->format('Y-m-d');
-        $endDate = Carbon::createFromDate($tahun, $bulan, 1)->endOfMonth()->format('Y-m-d');
+        $namaBulanList = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        if ($mode === self::MODE_RENTANG) {
+            $startDate = $tanggalMulai;
+            $endDate = $tanggalSelesai;
+            $exportBulan = (int) Carbon::parse($endDate)->format('m');
+            $exportTahun = (int) Carbon::parse($endDate)->format('Y');
+            $periodeLabel = $startDate === $endDate
+                ? 'Tanggal '.$this->formatTanggalIndonesia($startDate, $namaBulanList)
+                : 'Rentang '.$this->formatTanggalIndonesia($startDate, $namaBulanList).' s/d '.$this->formatTanggalIndonesia($endDate, $namaBulanList);
+        } elseif ($mode === self::MODE_BULANAN) {
+            $startDate = Carbon::createFromDate($tahun, $bulan, 1)->startOfMonth()->format('Y-m-d');
+            $endDate = Carbon::createFromDate($tahun, $bulan, 1)->endOfMonth()->format('Y-m-d');
+            $exportBulan = $bulan;
+            $exportTahun = $tahun;
+            $periodeLabel = 'Periode '.($namaBulanList[$bulan] ?? $bulan).' '.$tahun;
+        } else {
+            $startDate = $tanggal;
+            $endDate = $tanggal;
+            $exportBulan = (int) Carbon::parse($tanggal)->format('m');
+            $exportTahun = (int) Carbon::parse($tanggal)->format('Y');
+            $formattedDate = $this->formatTanggalIndonesia($tanggal, $namaBulanList);
+            $periodeLabel = $tanggal === $todayStr
+                ? 'Hari ini, '.$formattedDate
+                : 'Tanggal '.$formattedDate;
+        }
 
         // Single joined query pada db_makelaran tanpa N+1, terisolasi ketat oleh kode_toko login
         $baseQuery = DB::connection('db_makelaran')
@@ -88,24 +136,81 @@ class DetailItemController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $namaBulanList = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
+        $availableYears = range(max(2024, (int) $today->format('Y') - 2), (int) $today->format('Y') + 1);
 
-        $availableYears = range(max(2024, (int) date('Y') - 2), (int) date('Y') + 1);
+        $isDefaultFilter = $mode === self::MODE_HARIAN
+            && $tanggal === $todayStr
+            && $search === ''
+            && $perPage === 25;
 
         return view('detail-item.index', [
             'title' => 'Detail Item Penjualan',
             'items' => $items,
             'totals' => $totals,
+            'mode' => $mode,
+            'tanggal' => $tanggal,
+            'tanggalMulai' => $tanggalMulai,
+            'tanggalSelesai' => $tanggalSelesai,
+            'today' => $todayStr,
             'bulan' => $bulan,
             'tahun' => $tahun,
+            'exportBulan' => $exportBulan,
+            'exportTahun' => $exportTahun,
+            'periodeLabel' => $periodeLabel,
+            'isDefaultFilter' => $isDefaultFilter,
             'search' => $search,
             'perPage' => $perPage,
             'namaBulanList' => $namaBulanList,
             'availableYears' => $availableYears,
         ]);
+    }
+
+    protected function resolveFilterMode(Request $request): string
+    {
+        $requestedMode = strtolower(trim((string) $request->query('mode', '')));
+        if (in_array($requestedMode, [self::MODE_HARIAN, self::MODE_RENTANG, self::MODE_BULANAN], true)) {
+            return $requestedMode;
+        }
+
+        if ($request->filled('tanggal_mulai') || $request->filled('tanggal_selesai')) {
+            return self::MODE_RENTANG;
+        }
+
+        if ($request->filled('tanggal')) {
+            return self::MODE_HARIAN;
+        }
+
+        if ($request->filled('bulan') || $request->filled('tahun')) {
+            return self::MODE_BULANAN;
+        }
+
+        return self::MODE_HARIAN;
+    }
+
+    protected function parseDateOrDefault(mixed $raw, string $default): string
+    {
+        $value = trim((string) ($raw ?? ''));
+        if ($value === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $default;
+        }
+
+        try {
+            $parsed = Carbon::createFromFormat('Y-m-d', $value);
+
+            return ($parsed && $parsed->format('Y-m-d') === $value) ? $value : $default;
+        } catch (\Throwable) {
+            return $default;
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $namaBulanList
+     */
+    protected function formatTanggalIndonesia(string $ymd, array $namaBulanList): string
+    {
+        $date = Carbon::parse($ymd);
+        $bulanNama = $namaBulanList[(int) $date->format('n')] ?? $date->format('m');
+
+        return $date->format('d').' '.$bulanNama.' '.$date->format('Y');
     }
 }

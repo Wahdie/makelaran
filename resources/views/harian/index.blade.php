@@ -39,7 +39,11 @@
                     <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400 sm:mt-0"></span>
                     <span class="text-zinc-700 dark:text-zinc-300">
                         <span class="font-semibold">ARSIP KOSONG</span> &middot;
-                        Tidak ada riwayat aktivitas atau transaksi toko pada tanggal <span class="font-medium">{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</span>.
+                        @if(!empty($firstReportDate))
+                            Tanggal <span class="font-medium">{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</span> berada sebelum awal penggunaan sistem di toko ini (mulai <span class="font-medium">{{ $firstReportDate }}</span>). Tidak ada record laporan yang dibuat untuk tanggal ini.
+                        @else
+                            Belum ada riwayat laporan untuk tanggal <span class="font-medium">{{ \Carbon\Carbon::parse($tanggal)->format('d/m/Y') }}</span> karena sistem belum digunakan pada tanggal tersebut. Tidak ada record laporan yang dibuat.
+                        @endif
                     </span>
                 </div>
                 <a href="{{ route('harian.index') }}"
@@ -81,7 +85,7 @@
             </div>
         @endif
 
-        @if(!$laporan->isClosed() && !empty($unclosedPreviousDate) && (!$isToday || empty($blockingUnclosedDate)))
+        @if($laporan->exists && !$laporan->isClosed() && !empty($unclosedPreviousDate) && (!$isToday || empty($blockingUnclosedDate)))
             <div class="flex flex-col justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/25 sm:flex-row sm:items-center">
                 <div class="flex items-start gap-2.5 sm:items-center">
                     <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 sm:mt-0"></span>
@@ -676,37 +680,39 @@
     </div>
 
     {{-- Action Bar Bawah --}}
-    <div class="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-zinc-200/80 bg-white p-3 no-print dark:border-white/8 dark:bg-[#11151f]">
-        <a href="{{ route('riwayat.export', $tanggal) }}"
-           class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/10 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5">
-            <svg class="h-4 w-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Export Excel
-        </a>
-
-        @if(!$laporan->isClosed())
-            <button type="button" id="btnTutupBukuHarian" onclick="handleTutupBukuClick()"
-                    class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-4 text-xs font-medium text-white transition-colors hover:bg-amber-700 cursor-pointer"
-                    title="Tutup laporan harian">
-                <svg id="btnTutupBukuIcon" class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+    @if($laporan->exists)
+        <div class="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-zinc-200/80 bg-white p-3 no-print dark:border-white/8 dark:bg-[#11151f]">
+            <a href="{{ route('riwayat.export', $tanggal) }}"
+               class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/10 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5">
+                <svg class="h-4 w-4 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <span id="btnTutupBukuText">Tutup laporan harian</span>
-            </button>
-        @endif
+                Export Excel
+            </a>
 
-        @if($laporan->isClosed())
-            <button type="button" onclick="window.open('/harian/print-barcode?tanggal={{ $tanggal }}', '_blank')"
-                    class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-4 text-xs font-medium text-white transition-colors hover:bg-[#085041] cursor-pointer"
-                    title="Cetak struk laporan dengan Barcode 1D dan QR Code verifikasi keaslian">
-                <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                </svg>
-                Cetak struk barcode / QR
-            </button>
-        @endif
-    </div>
+            @if(!$laporan->isClosed())
+                <button type="button" id="btnTutupBukuHarian" onclick="handleTutupBukuClick()"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-4 text-xs font-medium text-white transition-colors hover:bg-amber-700 cursor-pointer"
+                        title="Tutup laporan harian">
+                    <svg id="btnTutupBukuIcon" class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span id="btnTutupBukuText">Tutup laporan harian</span>
+                </button>
+            @endif
+
+            @if($laporan->isClosed())
+                <button type="button" onclick="window.open('/harian/print-barcode?tanggal={{ $tanggal }}', '_blank')"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-4 text-xs font-medium text-white transition-colors hover:bg-[#085041] cursor-pointer"
+                        title="Cetak struk laporan dengan Barcode 1D dan QR Code verifikasi keaslian">
+                    <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                    </svg>
+                    Cetak struk barcode / QR
+                </button>
+            @endif
+        </div>
+    @endif
 
 </div>
 

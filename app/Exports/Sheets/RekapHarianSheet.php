@@ -5,7 +5,6 @@ namespace App\Exports\Sheets;
 use App\Http\Controllers\HarianController;
 use App\Models\LaporanHarian;
 use App\Models\Pembelian;
-use App\Services\LaporanSyncService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromArray;
@@ -168,9 +167,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                 $lastSaldoAkhir,
             ];
         } else {
-            // Rekap Bulanan: sertakan semua tanggal hingga batas maksimum (termasuk hari tanpa transaksi)
-            LaporanSyncService::syncMonthlyRecords($this->tahun, $this->bulan, $this->kodeToko);
-
+            // Rekap Bulanan (strictly read-only): sertakan semua tanggal hingga batas maksimum tanpa membuat record baru
             $startDate = Carbon::createFromDate($this->tahun, $this->bulan, 1)->startOfMonth();
             $endDate = Carbon::createFromDate($this->tahun, $this->bulan, 1)->endOfMonth();
             $today = Carbon::today();

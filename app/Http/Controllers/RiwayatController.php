@@ -34,6 +34,7 @@ class RiwayatController extends Controller
             $kodeToko,
             $namaToko,
             $user?->id ? (int) $user->id : null,
+            false,
             true
         );
     }

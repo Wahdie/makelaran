@@ -79,13 +79,6 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-between text-xs">
-                <label class="flex cursor-pointer select-none items-center gap-2 text-zinc-600 dark:text-zinc-400">
-                    <input type="checkbox" name="remember" class="h-4 w-4 rounded border-zinc-300 text-[#0F6E56] focus:ring-[#0F6E56] cursor-pointer">
-                    <span>Ingat akun ini</span>
-                </label>
-            </div>
-
             <button type="submit" id="btnSubmitLogin"
                     class="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0F6E56] px-4 text-sm font-medium text-white transition-colors hover:bg-[#085041] focus:outline-none focus:ring-2 focus:ring-[#0F6E56]/30 cursor-pointer">
                 <span id="btnSubmitText">Masuk</span>

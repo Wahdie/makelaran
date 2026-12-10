@@ -33,6 +33,7 @@ class StoreNotaRequest extends FormRequest
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'items.*.harga_satuan' => ['required', 'numeric', 'min:0'],
             'kasir' => ['required', 'string', 'max:255'],
+            'kasir_nip' => ['nullable', 'string', 'max:20'],
             'sales' => ['required', 'string', 'max:255'],
             'kepala_toko' => ['nullable', 'string', 'max:255'],
             'bayar_nominal' => ['nullable', 'numeric', 'min:0'],

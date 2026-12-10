@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * (seluruh hari dalam bulan, saldo berjalan, label "Tanpa Transaksi", agregasi 2 query GROUP BY).
  *
  * Dipakai bersama oleh:
- * - Halaman Riwayat & Cetak Bulanan Toko (RiwayatController, mode sync = true)
+ * - Halaman Riwayat & Cetak Bulanan Toko (RiwayatController, strictly read-only / sync = false)
  * - Dashboard Admin Level 3 /admin/laporan/toko/{storeId} (AdminLaporanHierarchyService, mode sync = false / read-only)
  */
 class RiwayatBulananService
@@ -45,7 +45,9 @@ class RiwayatBulananService
      *     totalPembelianBulan: float,
      *     totalPenjualanBulan: float,
      *     totalLabaRugiBulan: float,
-     *     saldoAkhirBulan: float
+     *     saldoAkhirBulan: float,
+     *     firstReportDate: ?string,
+     *     isBeforeSystemStart: bool
      * }
      */
     public function getMonthlyData(
@@ -54,7 +56,8 @@ class RiwayatBulananService
         string $kodeToko,
         ?string $namaToko = null,
         ?int $syncUserId = null,
-        bool $sync = true
+        bool $sync = false,
+        bool $hideBeforeSystemStart = false
     ): array {
         // Validasi input tahun dan bulan (tidak boleh masa depan atau di luar 1-12)
         $now = Carbon::now();
@@ -79,8 +82,35 @@ class RiwayatBulananService
         $today = Carbon::today();
         // Batasi hingga hari ini jika bulan berjalan, atau sampai akhir bulan jika bulan lampau
         $maxDate = ($tahun === (int) $today->year && $bulan === (int) $today->month)
-            ? $today
-            : $endDate;
+            ? $today->copy()
+            : $endDate->copy();
+
+        $earliestRaw = LaporanHarian::where('kode_toko', $kodeToko)->min('tanggal');
+        $earliestDate = $earliestRaw ? Carbon::parse((string) $earliestRaw)->startOfDay() : null;
+        $firstReportDate = $earliestDate ? $earliestDate->format('d/m/Y') : null;
+        $isBeforeSystemStart = $earliestDate === null || $maxDate->lt($earliestDate);
+
+        if ($hideBeforeSystemStart && $isBeforeSystemStart) {
+            $namaBulan = self::NAMA_BULAN[$bulan] ?? ('Bulan '.$bulan);
+
+            return [
+                'bulan' => $bulan,
+                'tahun' => $tahun,
+                'namaBulan' => $namaBulan,
+                'kodeToko' => $kodeToko,
+                'namaToko' => $namaToko ?: ('Toko '.$kodeToko),
+                'dailySummaries' => [],
+                'totalPembelianBulan' => 0.0,
+                'totalPenjualanBulan' => 0.0,
+                'totalLabaRugiBulan' => 0.0,
+                'totalSetorLabaBulan' => 0.0,
+                'totalSetorModalBulan' => 0.0,
+                'totalPembulatanBulan' => 0.0,
+                'saldoAkhirBulan' => 0.0,
+                'firstReportDate' => $firstReportDate,
+                'isBeforeSystemStart' => true,
+            ];
+        }
 
         $laporanList = LaporanHarian::with('setoranLabaApproval')
             ->whereBetween('tanggal', [$startDate->format('Y-m-d'), $maxDate->format('Y-m-d')])
@@ -256,6 +286,8 @@ class RiwayatBulananService
             'totalSetorModalBulan' => $totalSetorModalBulan,
             'totalPembulatanBulan' => $totalPembulatanBulan,
             'saldoAkhirBulan' => $saldoAkhirBulan,
+            'firstReportDate' => $firstReportDate,
+            'isBeforeSystemStart' => false,
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Models\LaporanHarian;
 use App\Models\NotaPenjualan;
 use App\Models\Pembelian;
 use App\Models\User;
+use App\Services\LaporanSyncService;
 use App\Services\SupervisorAuthService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -338,25 +339,28 @@ class TutupBukuAndDetailTest extends TestCase
         $this->assertEquals('closed', $laporanTarget->status);
     }
 
-    public function test_viewing_past_date_without_activity_auto_creates_open_record_for_closing(): void
+    public function test_viewing_past_date_before_system_start_does_not_create_record_and_shows_notice(): void
     {
         $user = $this->getTestUser();
         if (! $user) {
             $this->markTestSkipped('No user found.');
         }
 
-        $pastDate = '2022-03-15';
+        $pastDate = '2002-01-01';
+        $pastMonthEnd = '2002-01-31';
 
-        // Pastikan tidak ada data awal
+        // Pastikan tidak ada data pada tahun 2002 dan toko punya tanggal awal lebih baru
         LaporanHarian::where('kode_toko', $user->kode_toko)
-            ->where('tanggal', $pastDate)
+            ->where('tanggal', '<', '2026-01-01')
             ->delete();
 
-        $this->assertDatabaseMissing('laporan_harian', [
-            'kode_toko' => $user->kode_toko,
-            'tanggal' => $pastDate,
-        ], 'db_makelaran');
+        $firstStartDate = now()->subDays(2)->format('Y-m-d');
+        LaporanHarian::firstOrCreate(
+            ['kode_toko' => $user->kode_toko, 'tanggal' => $firstStartDate],
+            ['saldo_awal' => 0, 'status' => 'closed']
+        );
 
+        // 1. Buka /harian pada tanggal 01/01/2002 (sebelum awal penggunaan sistem)
         $response = $this->actingAs($user, 'makelaran')
             ->withSession([
                 'kode_toko' => $user->kode_toko,
@@ -366,12 +370,119 @@ class TutupBukuAndDetailTest extends TestCase
             ->get(route('harian.index', ['tanggal' => $pastDate]));
 
         $response->assertStatus(200);
-        $response->assertDontSee('ARSIP KOSONG');
+        $response->assertSee('ARSIP KOSONG');
+        $response->assertSee('sebelum awal penggunaan sistem');
+        $response->assertDontSee('id="btnTutupBukuHarian"', false);
 
-        // Record otomatis dibuat dengan status open agar tetap dapat ditutup buku
-        $this->assertDatabaseHas('laporan_harian', [
+        // TIDAK boleh membuat record laporan baik di 2002-01-01 maupun 2002-01-31
+        $this->assertDatabaseMissing('laporan_harian', [
             'kode_toko' => $user->kode_toko,
             'tanggal' => $pastDate,
+        ], 'db_makelaran');
+        $this->assertDatabaseMissing('laporan_harian', [
+            'kode_toko' => $user->kode_toko,
+            'tanggal' => $pastMonthEnd,
+        ], 'db_makelaran');
+
+        // 2. Filter /riwayat pada bulan/tahun lampau (Januari 2024) TIDAK boleh membuat record baru apa pun
+        $countBefore = LaporanHarian::where('kode_toko', $user->kode_toko)->count();
+
+        $riwayatRes = $this->actingAs($user, 'makelaran')
+            ->withSession([
+                'kode_toko' => $user->kode_toko,
+                'nama_toko' => $user->nama_toko,
+                'kode_toko_str' => $user->kode_toko_str,
+            ])
+            ->get(route('riwayat.index', ['bulan' => 1, 'tahun' => 2024]));
+
+        $riwayatRes->assertStatus(200);
+        $riwayatRes->assertSee('Belum ada laporan harian pada periode');
+        $this->assertSame($countBefore, LaporanHarian::where('kode_toko', $user->kode_toko)->count());
+        $this->assertDatabaseMissing('laporan_harian', [
+            'kode_toko' => $user->kode_toko,
+            'tanggal' => '2024-01-31',
+        ], 'db_makelaran');
+
+        // 3. Tanggal lampau SETELAH awal penggunaan sistem (kemarin, yang berada setelah $firstStartDate)
+        //    tetap dibuatkan record open saat dibuka di /harian agar SOP tutup buku berurutan tetap berjalan
+        $missedOperationalDate = now()->subDay()->format('Y-m-d');
+        LaporanHarian::where('kode_toko', $user->kode_toko)
+            ->where('tanggal', $missedOperationalDate)
+            ->delete();
+
+        $afterStartRes = $this->actingAs($user, 'makelaran')
+            ->withSession([
+                'kode_toko' => $user->kode_toko,
+                'nama_toko' => $user->nama_toko,
+                'kode_toko_str' => $user->kode_toko_str,
+            ])
+            ->get(route('harian.index', ['tanggal' => $missedOperationalDate]));
+
+        $afterStartRes->assertStatus(200);
+        $afterStartRes->assertDontSee('ARSIP KOSONG');
+        $this->assertDatabaseHas('laporan_harian', [
+            'kode_toko' => $user->kode_toko,
+            'tanggal' => $missedOperationalDate,
+            'status' => 'open',
+        ], 'db_makelaran');
+    }
+
+    public function test_brand_new_store_never_creates_past_records_on_harian_riwayat_sync_or_export(): void
+    {
+        $user = $this->getTestUser();
+        if (! $user) {
+            $this->markTestSkipped('No user found.');
+        }
+
+        // Simulasikan toko baru yang belum pernah memiliki record laporan sama sekali
+        LaporanHarian::where('kode_toko', $user->kode_toko)->delete();
+
+        $session = [
+            'kode_toko' => $user->kode_toko,
+            'nama_toko' => $user->nama_toko,
+            'kode_toko_str' => $user->kode_toko_str,
+        ];
+
+        // 1. Buka /harian tanggal lampau (01/01/2002) -> 0 record terbuat
+        $this->actingAs($user, 'makelaran')
+            ->withSession($session)
+            ->get(route('harian.index', ['tanggal' => '2002-01-01']))
+            ->assertStatus(200)
+            ->assertSee('ARSIP KOSONG')
+            ->assertDontSee('id="btnTutupBukuHarian"', false);
+
+        $this->assertSame(0, LaporanHarian::where('kode_toko', $user->kode_toko)->count());
+
+        // 2. Filter /riwayat bulan lampau & bulan berjalan -> 0 record terbuat (strictly read-only)
+        $this->actingAs($user, 'makelaran')
+            ->withSession($session)
+            ->get(route('riwayat.index', ['bulan' => 1, 'tahun' => 2025]))
+            ->assertStatus(200)
+            ->assertSee('Belum ada laporan harian pada periode');
+
+        $this->actingAs($user, 'makelaran')
+            ->withSession($session)
+            ->get(route('riwayat.index', ['bulan' => (int) date('m'), 'tahun' => (int) date('Y')]))
+            ->assertStatus(200);
+
+        $this->assertSame(0, LaporanHarian::where('kode_toko', $user->kode_toko)->count());
+
+        // 3. LaporanSyncService::syncMonthlyRecords untuk bulan lampau -> 0 record terbuat
+        LaporanSyncService::syncMonthlyRecords(2025, 1, $user->kode_toko, $user->id);
+        $this->assertSame(0, LaporanHarian::where('kode_toko', $user->kode_toko)->count());
+
+        // 4. Buka /harian HARI INI -> hanya membuat 1 record perdana untuk HARI INI saja
+        $todayStr = now()->format('Y-m-d');
+        $this->actingAs($user, 'makelaran')
+            ->withSession($session)
+            ->get(route('harian.index'))
+            ->assertStatus(200)
+            ->assertDontSee('ARSIP KOSONG');
+
+        $this->assertSame(1, LaporanHarian::where('kode_toko', $user->kode_toko)->count());
+        $this->assertDatabaseHas('laporan_harian', [
+            'kode_toko' => $user->kode_toko,
+            'tanggal' => $todayStr,
             'status' => 'open',
         ], 'db_makelaran');
     }
