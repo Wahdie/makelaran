@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Admin\AdminAccessService;
 use App\Services\Admin\AdminLaporanHierarchyService;
 use App\Services\Admin\StoreAreaService;
-use App\Services\DocumentSecurityService;
 use App\Services\SupervisorAuthService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -147,19 +146,19 @@ class HariNihilScanHoFlowTest extends TestCase
         $this->assertTrue($lapDeputy->isClosed());
         $this->assertTrue($lapKplToko->isClosed());
 
-        // Cetak barcode kedua hari nihil -> 200 & memuat payload QR valid `MKLR1|{id}|{token}`
-        $payloadDeputy = DocumentSecurityService::generateQrPayload($lapDeputy);
-        $payloadKpl = DocumentSecurityService::generateQrPayload($lapKplToko);
+        // Cetak barcode kedua hari nihil -> 200 & memuat kode laporan polos
+        $kodeDeputy = $lapDeputy->ensureKode();
+        $kodeKpl = $lapKplToko->ensureKode();
 
         $this->actingAs($storeUser, 'makelaran')->withSession($storeSession)
             ->get(route('harian.printBarcode', ['tanggal' => $tglDeputy]))
             ->assertStatus(200)
-            ->assertSee($payloadDeputy, false);
+            ->assertSee($kodeDeputy, false);
 
         $this->actingAs($storeUser, 'makelaran')->withSession($storeSession)
             ->get(route('harian.printBarcode', ['tanggal' => $tglKplToko]))
             ->assertStatus(200)
-            ->assertSee($payloadKpl, false);
+            ->assertSee($kodeKpl, false);
 
         // Level 3 setelah tutup laporan (sebelum scan HO) -> "Menunggu Scan HO"
         $l3Closed = collect($hierarchy->getStoreDailySummary((int) $storeMeta['id'], $monthMeta)['days'])->keyBy('tanggal_raw');
@@ -178,12 +177,12 @@ class HariNihilScanHoFlowTest extends TestCase
         $this->app->instance(AdminAccessService::class, $accessMock);
 
         $this->actingAs($superAdmin, 'admin')
-            ->postJson(route('admin.scanner.approve'), ['payload' => $payloadDeputy, 'source' => 'usb'])
+            ->postJson(route('admin.scanner.approve'), ['kode' => $kodeDeputy, 'source' => 'usb'])
             ->assertStatus(200)
             ->assertJsonPath('status', 'success');
 
         $this->actingAs($superAdmin, 'admin')
-            ->postJson(route('admin.scanner.approve'), ['payload' => $payloadKpl, 'source' => 'usb'])
+            ->postJson(route('admin.scanner.approve'), ['kode' => $kodeKpl, 'source' => 'usb'])
             ->assertStatus(200)
             ->assertJsonPath('status', 'success');
 

@@ -5,13 +5,10 @@ namespace Tests\Feature;
 use App\Models\LaporanHarian;
 use App\Models\Pembelian;
 use App\Models\User;
-use App\Services\DocumentSecurityService;
 use App\Services\LaporanSyncService;
 use App\Services\SupervisorAuthService;
-use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -181,32 +178,6 @@ class AuditRemediationTest extends TestCase
         // Rate limiter harus tercatat
         $this->assertTrue(RateLimiter::attempts($throttleKey) >= 1);
         RateLimiter::clear($throttleKey);
-    }
-
-    /**
-     * Item R6: DocumentSecurityService menggunakan DOCUMENT_SIGNING_KEY jika diset, atau fallback ke APP_KEY.
-     */
-    public function test_document_security_service_uses_document_signing_key_or_app_key(): void
-    {
-        $laporan = new LaporanHarian([
-            'id' => 9999,
-            'kode_toko' => '25/21',
-            'tanggal' => Carbon::parse('2026-11-23'),
-        ]);
-
-        Config::set('app.key', 'base64:DummyAppKeyForTestingOnly123456789012=');
-        Config::set('app.document_signing_key', null);
-
-        $tokenDefault = DocumentSecurityService::generateVerificationToken($laporan);
-        $this->assertNotEmpty($tokenDefault);
-        $this->assertTrue(DocumentSecurityService::verifyToken($laporan, $tokenDefault));
-
-        // Jika DOCUMENT_SIGNING_KEY diset, token yang dihasilkan harus menggunakan kunci dokumen khusus
-        Config::set('app.document_signing_key', 'DedicatedSecretSigningKeyForMakelaranDocs2026!');
-        $tokenDedicated = DocumentSecurityService::generateVerificationToken($laporan);
-        $this->assertNotEquals($tokenDefault, $tokenDedicated);
-        $this->assertTrue(DocumentSecurityService::verifyToken($laporan, $tokenDedicated));
-        $this->assertFalse(DocumentSecurityService::verifyToken($laporan, $tokenDefault));
     }
 
     /**

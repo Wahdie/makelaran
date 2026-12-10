@@ -79,6 +79,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                 'Setor Modal (Rp)',
                 'Pembulatan (Rp)',
                 'Saldo Akhir (Rp)',
+                'Kode Laporan',
             ],
         ];
 
@@ -149,6 +150,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                     (float) $lap->setor_modal_mkl,
                     (float) $lap->pembulatan,
                     $saldoAkhir,
+                    $lap->kode ?: '-',
                 ];
                 $currentRow++;
             }
@@ -165,6 +167,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                 $sumSetorModal,
                 $sumPembulatan,
                 $lastSaldoAkhir,
+                '',
             ];
         } else {
             // Rekap Bulanan (strictly read-only): sertakan semua tanggal hingga batas maksimum tanpa membuat record baru
@@ -261,6 +264,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                         (float) $lap->setor_modal_mkl,
                         (float) $lap->pembulatan,
                         $saldoAkhir,
+                        $lap->kode ?: '-',
                     ];
                 } else {
                     $saldoAwal = $runningSaldo;
@@ -279,6 +283,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                         0.0,
                         0.0,
                         $saldoAkhir,
+                        '-',
                     ];
                 }
 
@@ -298,6 +303,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                 $sumSetorModal,
                 $sumPembulatan,
                 $lastSaldoAkhir,
+                '',
             ];
         }
 
@@ -320,7 +326,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
         $sheet->getStyle('A2:A3')->getFont()->setSize(10)->setColor(new Color('FF475569'));
 
         // Style Baris 5: Header Kolom
-        $sheet->getStyle('A5:K5')->applyFromArray([
+        $sheet->getStyle('A5:L5')->applyFromArray([
             'font' => [
                 'bold' => true,
                 'color' => ['argb' => 'FFFFFFFF'],
@@ -343,8 +349,11 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
                 ->getNumberFormat()
                 ->setFormatCode('#,##0');
 
-            // Alignment kolom tanggal di tengah
+            // Alignment kolom tanggal & kode laporan di tengah
             $sheet->getStyle('A6:A'.$lastRow)
+                ->getAlignment()
+                ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('L6:L'.$lastRow)
                 ->getAlignment()
                 ->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
@@ -378,7 +387,7 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
             }
 
             // Style Baris TOTAL di akhir (bold, background #E1F5EE)
-            $sheet->getStyle('A'.$lastRow.':K'.$lastRow)->applyFromArray([
+            $sheet->getStyle('A'.$lastRow.':L'.$lastRow)->applyFromArray([
                 'font' => [
                     'bold' => true,
                 ],
@@ -389,8 +398,8 @@ class RekapHarianSheet implements FromArray, ShouldAutoSize, WithStyles, WithTit
             ]);
             $sheet->getStyle('A'.$lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            // Borders untuk seluruh tabel A5:K{$lastRow}
-            $sheet->getStyle('A5:K'.$lastRow)->applyFromArray([
+            // Borders untuk seluruh tabel A5:L{$lastRow}
+            $sheet->getStyle('A5:L'.$lastRow)->applyFromArray([
                 'borders' => [
                     'allBorders' => [
                         'borderStyle' => Border::BORDER_THIN,

@@ -583,6 +583,14 @@ class SetoranLabaApprovalTest extends TestCase
         if ($tglClosedInMonth !== $tglToday) {
             // Cascade saldo hari berikutnya (hari ini) berubah mengikuti nominal koreksi 350.000
             $this->assertEquals($saldoAwalClosed - 350_000.0, (float) $lapOpenApproved->fresh()->saldo_awal);
+
+            // Di halaman Harian hari ini, tombol edit Setor Laba harus disabled karena bulan ini sudah pernah input
+            $todayRes = $this->actingAs($storeUser1, 'makelaran')
+                ->withSession(['kode_toko' => $store1['kode_toko']])
+                ->get(route('harian.index', ['tanggal' => $tglToday]));
+            $todayRes->assertStatus(200);
+            $todayRes->assertSee('Setor laba bulan ini sudah diinput pada tanggal');
+            $todayRes->assertDontSee("openEditModal('setor_laba_mkl'", false);
         }
 
         // Uji juga tombol "Ajukan Ulang" tanpa ubah nominal

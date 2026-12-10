@@ -21,6 +21,11 @@
             <div>
                 <div class="flex flex-wrap items-center gap-3">
                     <h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Detail Transaksi Harian</h1>
+                    @if(! empty($laporan->kode))
+                        <span class="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-xs font-semibold text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200">
+                            {{ $laporan->kode }}
+                        </span>
+                    @endif
                     @if($laporan->isHqApproved())
                         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F6E56] dark:text-emerald-400"
                               title="Disetujui Pusat oleh {{ $laporan->hq_approved_name ?? '-' }} pada {{ $laporan->hq_approved_at ? $laporan->hq_approved_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}">
@@ -70,28 +75,28 @@
 
     {{-- 4 Kartu Ringkasan --}}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Saldo awal</div>
             <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 Rp {{ number_format($laporan->saldo_awal, 0, ',', '.') }}
             </div>
         </div>
 
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total pembelian</div>
             <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 Rp {{ number_format($totalPembelian, 0, ',', '.') }}
             </div>
         </div>
 
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total penjualan</div>
             <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 Rp {{ number_format($totalPenjualan, 0, ',', '.') }}
             </div>
         </div>
 
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Saldo akhir</div>
             <div class="mt-2 text-2xl font-medium tabular-nums {{ $saldoAkhir < 0 ? 'text-red-600 dark:text-red-400' : 'text-[#0F6E56] dark:text-emerald-400' }}">
                 Rp {{ number_format($saldoAkhir, 0, ',', '.') }}
@@ -103,24 +108,24 @@
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
         {{-- Kolom Kiri: Rincian Pembelian --}}
-        <div class="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
-            <div class="flex items-center justify-between rounded-t-xl border-b border-zinc-200 px-4 py-3 dark:border-[#1e2433]">
-                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Rincian Pembelian</h2>
-                <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $laporan->pembelian->count() }} entri</span>
+        <div class="mkl-panel flex flex-col">
+            <div class="mkl-panel-head flex items-center justify-between px-4 py-3">
+                <h2 class="text-sm font-semibold">Rincian Pembelian</h2>
+                <span class="font-mono text-xs opacity-80">{{ $laporan->pembelian->count() }} entri</span>
             </div>
 
             <div class="max-h-96 flex-1 overflow-x-auto overflow-y-auto rounded-b-xl">
-                <table class="w-full border-collapse text-left text-xs">
-                    <thead class="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-[#1e2433] dark:bg-[#161b26] dark:text-zinc-400">
+                <table class="mkl-tbl w-full border-collapse text-left text-xs">
+                    <thead class="mkl-tbl-head sticky top-0 z-10">
                         <tr>
-                            <th class="w-10 px-3 py-2.5 text-center font-medium">No</th>
-                            <th class="px-3 py-2.5 font-medium">Supplier</th>
-                            <th class="px-3 py-2.5 font-medium">Keterangan</th>
-                            <th class="px-3 py-2.5 text-right font-medium">Total</th>
-                            <th class="w-16 px-3 py-2.5 text-center font-medium">Bukti</th>
+                            <th class="w-10 px-3 py-2.5 text-center font-semibold">No</th>
+                            <th class="px-3 py-2.5 font-semibold">Supplier</th>
+                            <th class="px-3 py-2.5 font-semibold">Keterangan</th>
+                            <th class="px-3 py-2.5 text-right font-semibold">Total</th>
+                            <th class="w-16 px-3 py-2.5 text-center font-semibold">Bukti</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-zinc-200 tabular-nums dark:divide-[#1e2433]">
+                    <tbody class="mkl-tbl-body mkl-tbl-zebra tabular-nums">
                         @forelse($laporan->pembelian as $index => $item)
                             <tr class="hover:bg-zinc-50 dark:hover:bg-[#161b26]">
                                 <td class="px-3 py-2.5 text-center font-mono text-zinc-500">{{ $index + 1 }}</td>
@@ -150,10 +155,10 @@
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="border-t border-zinc-200 bg-zinc-50 font-medium dark:border-white/10 dark:bg-white/4">
+                    <tfoot class="mkl-tbl-foot font-medium">
                         <tr>
-                            <td colspan="3" class="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">Total pembelian</td>
-                            <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">
+                            <td colspan="3" class="px-3 py-2.5 font-semibold">Total pembelian</td>
+                            <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums">
                                 Rp {{ number_format($totalPembelian, 0, ',', '.') }}
                             </td>
                             <td></td>
@@ -164,24 +169,24 @@
         </div>
 
         {{-- Kolom Kanan: Daftar Nota Penjualan --}}
-        <div class="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
-            <div class="flex items-center justify-between rounded-t-xl border-b border-zinc-200 px-4 py-3 dark:border-[#1e2433]">
-                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Daftar Nota Penjualan</h2>
-                <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">{{ $laporan->notaPenjualan->count() }} nota</span>
+        <div class="mkl-panel flex flex-col">
+            <div class="mkl-panel-head flex items-center justify-between px-4 py-3">
+                <h2 class="text-sm font-semibold">Daftar Nota Penjualan</h2>
+                <span class="font-mono text-xs opacity-80">{{ $laporan->notaPenjualan->count() }} nota</span>
             </div>
 
             <div class="max-h-96 flex-1 overflow-x-auto overflow-y-auto rounded-b-xl">
-                <table class="w-full border-collapse text-left text-xs">
-                    <thead class="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-[#1e2433] dark:bg-[#161b26] dark:text-zinc-400">
+                <table class="mkl-tbl w-full border-collapse text-left text-xs">
+                    <thead class="mkl-tbl-head sticky top-0 z-10">
                         <tr>
-                            <th class="w-10 px-3 py-2.5 text-center font-medium">No</th>
-                            <th class="px-3 py-2.5 font-medium">Kode nota</th>
-                            <th class="px-3 py-2.5 text-center font-medium">Item</th>
-                            <th class="px-3 py-2.5 text-right font-medium">Total</th>
-                            <th class="w-36 px-3 py-2.5 text-center font-medium no-print">Aksi</th>
+                            <th class="w-10 px-3 py-2.5 text-center font-semibold">No</th>
+                            <th class="px-3 py-2.5 font-semibold">Kode nota</th>
+                            <th class="px-3 py-2.5 text-center font-semibold">Item</th>
+                            <th class="px-3 py-2.5 text-right font-semibold">Total</th>
+                            <th class="w-36 px-3 py-2.5 text-center font-semibold no-print">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-zinc-200 tabular-nums dark:divide-[#1e2433]">
+                    <tbody class="mkl-tbl-body mkl-tbl-zebra tabular-nums">
                         @forelse($laporan->notaPenjualan as $index => $nota)
                             <tr class="hover:bg-zinc-50 dark:hover:bg-[#161b26]">
                                 <td class="px-3 py-2.5 text-center font-mono text-zinc-500">{{ $index + 1 }}</td>
@@ -218,10 +223,10 @@
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="border-t border-zinc-200 bg-zinc-50 font-medium dark:border-white/10 dark:bg-white/4">
+                    <tfoot class="mkl-tbl-foot font-medium">
                         <tr>
-                            <td colspan="3" class="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">Total penjualan</td>
-                            <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">
+                            <td colspan="3" class="px-3 py-2.5 font-semibold">Total penjualan</td>
+                            <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums">
                                 Rp {{ number_format($totalPenjualan, 0, ',', '.') }}
                             </td>
                             <td></td>
@@ -234,9 +239,9 @@
     </div>
 
     {{-- Panel Ringkasan Keuangan --}}
-    <div class="overflow-hidden rounded-xl border border-zinc-200/80 bg-white dark:border-white/8 dark:bg-[#11151f]">
-        <div class="border-b border-zinc-200/80 px-5 py-3.5 dark:border-white/8">
-            <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Ringkasan keuangan</h3>
+    <div class="mkl-panel overflow-hidden">
+        <div class="mkl-panel-head px-5 py-3.5">
+            <h3 class="text-sm font-semibold">Ringkasan keuangan</h3>
         </div>
 
         <div class="divide-y divide-zinc-200/70 text-sm tabular-nums dark:divide-white/8">
@@ -288,10 +293,10 @@
                     Rp {{ number_format($laporan->pembulatan, 0, ',', '.') }}
                 </span>
             </div>
-            <div class="flex flex-col justify-between gap-1 bg-zinc-50 px-5 py-4 dark:bg-white/4 sm:flex-row sm:items-center">
+            <div class="mkl-tbl-foot flex flex-col justify-between gap-1 px-5 py-4 sm:flex-row sm:items-center">
                 <div>
-                    <div class="font-medium text-zinc-900 dark:text-zinc-100">Saldo Akhir Laporan Harian</div>
-                    <div class="text-xs text-zinc-500 dark:text-zinc-400">Kalkulasi otomatis</div>
+                    <div class="font-semibold">Saldo Akhir Laporan Harian</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300">Kalkulasi otomatis</div>
                 </div>
                 <div class="text-2xl font-semibold {{ $saldoAkhir < 0 ? 'text-red-600 dark:text-red-400' : 'text-[#0F6E56] dark:text-emerald-400' }}">
                     Rp {{ number_format($saldoAkhir, 0, ',', '.') }}

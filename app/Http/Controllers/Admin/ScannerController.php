@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RevokeHqApprovalRequest;
 use App\Http\Requests\Admin\ScannerApproveRequest;
+use App\Http\Requests\Admin\ScannerLookupRequest;
 use App\Models\AdminUser;
 use App\Services\Admin\HqApprovalScannerService;
 use Illuminate\Contracts\View\View;
@@ -30,7 +31,24 @@ class ScannerController extends Controller
     }
 
     /**
-     * Endpoint persetujuan laporan harian via scan QR (/admin/scanner/approve).
+     * Lookup baca-saja ringkasan laporan berdasarkan Kode Laporan sebelum persetujuan manual (/admin/scanner/lookup).
+     */
+    public function lookup(ScannerLookupRequest $request): JsonResponse
+    {
+        /** @var AdminUser $admin */
+        $admin = Auth::guard('admin')->user();
+
+        $result = $this->scannerService->lookupByKode(
+            admin: $admin,
+            rawKode: (string) $request->input('kode'),
+            request: $request
+        );
+
+        return response()->json($result['body'], $result['http_status']);
+    }
+
+    /**
+     * Endpoint persetujuan laporan harian via Kode Laporan (/admin/scanner/approve).
      * Mengembalikan respons JSON terstruktur: success | already_approved | invalid | not_closed | setoran_belum_disetujui.
      */
     public function approve(ScannerApproveRequest $request): JsonResponse
@@ -38,9 +56,9 @@ class ScannerController extends Controller
         /** @var AdminUser $admin */
         $admin = Auth::guard('admin')->user();
 
-        $result = $this->scannerService->approveFromQr(
+        $result = $this->scannerService->approveByKode(
             admin: $admin,
-            rawPayload: (string) $request->input('payload'),
+            rawKode: (string) $request->input('kode'),
             source: (string) $request->input('source', 'usb'),
             request: $request
         );

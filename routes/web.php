@@ -114,6 +114,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware(['auth.admin', 'admin.capability:super_admin'])->group(function () {
         Route::get('/setoran/monitoring', [SetoranLabaController::class, 'monitoring'])->name('setoran.monitoring');
         Route::get('/scanner', [ScannerController::class, 'index'])->name('scanner.index');
+        Route::post('/scanner/lookup', [ScannerController::class, 'lookup'])
+            ->middleware('throttle:30,1,hq_scanner_lookup')
+            ->name('scanner.lookup');
         Route::post('/scanner/approve', [ScannerController::class, 'approve'])
             ->middleware('throttle:30,1,hq_scanner')
             ->name('scanner.approve');

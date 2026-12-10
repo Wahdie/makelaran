@@ -34,7 +34,7 @@
 
     {{-- Filter Bar --}}
     <form action="{{ route('detail-item.index') }}" method="GET" id="detailItemFilterForm"
-          class="flex flex-col gap-3 rounded-xl border border-zinc-200/80 bg-white p-4 dark:border-white/8 dark:bg-[#11151f]">
+          class="mkl-panel flex flex-col gap-3 p-4">
 
         {{-- Baris Mode Filter --}}
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3 dark:border-white/6">
@@ -153,19 +153,19 @@
 
     {{-- Ringkasan Cepat --}}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-4 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-4">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Jumlah baris item</div>
             <div class="mt-1.5 text-xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 {{ number_format($totals['rows'], 0, ',', '.') }}
             </div>
         </div>
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-4 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-4">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total kuantitas (Qty)</div>
             <div class="mt-1.5 text-xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 {{ rtrim(rtrim(number_format($totals['qty'], 2, ',', '.'), '0'), ',') }}
             </div>
         </div>
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-4 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-4">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total nilai penjualan item</div>
             <div class="mt-1.5 text-xl font-medium text-[#0F6E56] tabular-nums dark:text-emerald-400">
                 Rp {{ number_format($totals['total'], 0, ',', '.') }}
@@ -174,18 +174,18 @@
     </div>
 
     {{-- Tabel Detail Item Penjualan (Kolom identik dengan sheet "Detail Item Penjualan") --}}
-    <div class="rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
-        <div class="flex items-center justify-between rounded-t-xl border-b border-zinc-200 px-5 py-3.5 dark:border-[#1e2433]">
-            <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Daftar Item Penjualan</h2>
-            <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+    <div class="mkl-panel">
+        <div class="mkl-panel-head flex items-center justify-between px-5 py-3.5">
+            <h2 class="text-sm font-semibold">Daftar Item Penjualan</h2>
+            <span class="font-mono text-xs opacity-80">
                 Menampilkan {{ $items->firstItem() ?? 0 }}&ndash;{{ $items->lastItem() ?? 0 }} dari {{ $items->total() }} item
             </span>
         </div>
 
-        <div class="sticky-table-wrap">
-            <table class="w-full border-collapse text-left text-xs">
-                <thead>
-                    <tr class="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium uppercase tracking-wide text-zinc-600 whitespace-nowrap dark:border-[#1e2433] dark:bg-[#151a26] dark:text-zinc-400">
+        <div class="sticky-table-wrap rounded-b-xl">
+            <table class="mkl-tbl w-full border-collapse text-left text-xs">
+                <thead class="mkl-tbl-head">
+                    <tr class="text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap">
                         <th class="px-3 py-3 text-center">Tanggal</th>
                         <th class="px-3 py-3 text-center">Kode Nota</th>
                         <th class="px-3 py-3 text-center">Kode Barang</th>
@@ -195,7 +195,7 @@
                         <th class="px-3 py-3 text-right">Total (Rp)</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-200 tabular-nums dark:divide-[#1e2433]">
+                <tbody class="mkl-tbl-body mkl-tbl-zebra tabular-nums">
                     @forelse($items as $row)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-[#161b26]">
                             <td class="whitespace-nowrap px-3 py-2.5 text-center font-mono text-zinc-700 dark:text-zinc-300">
@@ -232,12 +232,12 @@
                     @endforelse
                 </tbody>
                 @if($items->count() > 0)
-                    <tfoot class="border-t border-zinc-200 bg-zinc-50 font-semibold tabular-nums dark:border-white/10 dark:bg-white/4">
+                    <tfoot class="mkl-tbl-foot font-semibold tabular-nums">
                         <tr>
-                            <td colspan="4" class="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                            <td colspan="4" class="px-3 py-2.5">
                                 Total keseluruhan ({{ number_format($totals['rows'], 0, ',', '.') }} item)
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2.5 text-right text-zinc-900 dark:text-zinc-100">
+                            <td class="whitespace-nowrap px-3 py-2.5 text-right">
                                 {{ rtrim(rtrim(number_format($totals['qty'], 2, ',', '.'), '0'), ',') }}
                             </td>
                             <td></td>

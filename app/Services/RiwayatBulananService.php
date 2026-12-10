@@ -211,6 +211,7 @@ class RiwayatBulananService
 
                 $dailySummaries[] = [
                     'id' => $lapId,
+                    'kode' => $lap->kode ?: null,
                     'tanggal' => $lap->tanggal instanceof Carbon ? $lap->tanggal->copy() : Carbon::parse($lap->tanggal),
                     'saldo_awal' => $saldoAwal,
                     'pinjam_kasir' => (float) $lap->pinjam_modal_kasir,
@@ -241,6 +242,7 @@ class RiwayatBulananService
                 // Hari tanpa transaksi / libur: tetap ditampilkan dengan saldo awal & saldo akhir mengalir
                 $dailySummaries[] = [
                     'id' => null,
+                    'kode' => null,
                     'tanggal' => $currentDate->copy(),
                     'saldo_awal' => $runningSaldo,
                     'pinjam_kasir' => 0.0,

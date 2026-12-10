@@ -1,10 +1,10 @@
 import jsQR from 'jsqr';
 
 /**
- * Scanner Persetujuan HO (Paket 4):
- * - Input 1: Kamera laptop/HP via getUserMedia + jsQR (lokal via npm/Vite, tanpa CDN; butuh HTTPS)
- * - Input 2: Kolom fokus otomatis untuk alat scan USB 2D/QR (keyboard wedge, akhiran Enter)
- * - Input 3: Input manual cadangan (payload penuh atau ID + token)
+ * Scanner Persetujuan HO:
+ * - Input 1: Alat scan USB 2D/QR (keyboard wedge, kirim kode langsung ke approve)
+ * - Input 2: Kamera laptop/HP via getUserMedia + jsQR (lokal via npm/Vite, kirim kode langsung ke approve)
+ * - Input 3: Input manual Kode Laporan dua langkah (Lookup pratinjau ringkasan -> Setujui Laporan)
  * - Dilengkapi debounce kamera, notifikasi besar berwarna, bunyi bip Web Audio API, dan daftar riwayat sesi ini.
  */
 function playBeep(type) {
@@ -46,15 +46,28 @@ function playBeep(type) {
 }
 
 window.initHoQrScanner = function initHoQrScanner(config) {
-    const endpoint = config.approveUrl;
+    const approveEndpoint = config.approveUrl;
+    const lookupEndpoint = config.lookupUrl;
     const csrfToken = config.csrfToken;
 
     const usbInput = document.getElementById('usbScannerInput');
     const usbForm = document.getElementById('usbScannerForm');
-    const manualPayloadInput = document.getElementById('manualPayloadInput');
-    const manualIdInput = document.getElementById('manualLaporanIdInput');
-    const manualTokenInput = document.getElementById('manualTokenInput');
+
     const manualForm = document.getElementById('manualScannerForm');
+    const manualKodeInput = document.getElementById('manualKodeInput');
+    const btnLookupManual = document.getElementById('btnLookupManual');
+    const manualPreview = document.getElementById('manualLookupPreview');
+    const manualPreviewKode = document.getElementById('manualPreviewKode');
+    const manualPreviewStatusBadge = document.getElementById('manualPreviewStatusBadge');
+    const manualPreviewToko = document.getElementById('manualPreviewToko');
+    const manualPreviewTanggalTutup = document.getElementById('manualPreviewTanggalTutup');
+    const manualPreviewSaldoAkhir = document.getElementById('manualPreviewSaldoAkhir');
+    const manualPreviewSetorNominal = document.getElementById('manualPreviewSetorNominal');
+    const manualPreviewSetorStatus = document.getElementById('manualPreviewSetorStatus');
+    const manualPreviewHqStatus = document.getElementById('manualPreviewHqStatus');
+    const manualPreviewDetailLink = document.getElementById('manualPreviewDetailLink');
+    const btnConfirmManualApprove = document.getElementById('btnConfirmManualApprove');
+    const btnCancelManualPreview = document.getElementById('btnCancelManualPreview');
 
     const btnStartCamera = document.getElementById('btnStartCamera');
     const btnStopCamera = document.getElementById('btnStopCamera');
@@ -72,8 +85,9 @@ window.initHoQrScanner = function initHoQrScanner(config) {
     const btnToggleMute = document.getElementById('btnToggleScannerMute');
 
     let inFlight = false;
-    let lastDecodedPayload = '';
+    let lastDecodedKode = '';
     let lastDecodedAt = 0;
+    let verifiedManualKode = '';
     const CAMERA_DEBOUNCE_MS = 4000;
 
     let mediaStream = null;
@@ -102,6 +116,15 @@ window.initHoQrScanner = function initHoQrScanner(config) {
         return (n < 0 ? '-Rp ' : 'Rp ') + Math.abs(Math.round(n)).toLocaleString('id-ID');
     }
 
+    function clearManualPreview(clearInput = false) {
+        verifiedManualKode = '';
+        if (manualPreview) manualPreview.classList.add('hidden');
+        if (clearInput && manualKodeInput) {
+            manualKodeInput.value = '';
+            manualKodeInput.focus();
+        }
+    }
+
     function showBanner(status, title, message, report) {
         if (!resultBanner) return;
         resultBanner.classList.remove(
@@ -127,7 +150,8 @@ window.initHoQrScanner = function initHoQrScanner(config) {
 
         if (resultMeta) {
             if (report) {
-                resultMeta.textContent = `${report.store_call} (${report.kode_toko}) · ${report.tanggal_formatted} · Saldo Akhir: ${formatRp(report.saldo_akhir)}`;
+                const kodePart = report.kode ? `${report.kode} · ` : '';
+                resultMeta.textContent = `${kodePart}${report.store_call} (${report.kode_toko}) · ${report.tanggal_formatted} · Saldo Akhir: ${formatRp(report.saldo_akhir)}`;
                 resultMeta.classList.remove('hidden');
             } else {
                 resultMeta.textContent = '';
@@ -159,7 +183,7 @@ window.initHoQrScanner = function initHoQrScanner(config) {
             <td class="whitespace-nowrap px-4 py-2.5 font-mono text-zinc-500 dark:text-zinc-400">${escapeHtml(nowTime)}</td>
             <td class="px-4 py-2.5">
                 ${report
-                    ? `<div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(report.store_call)}</div><div class="font-mono text-[11px] text-zinc-500">${escapeHtml(report.kode_toko)}</div>`
+                    ? `<div class="font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(report.store_call)}</div><div class="font-mono text-[11px] text-zinc-500">${escapeHtml(report.kode || report.kode_toko)}</div>`
                     : `<span class="text-zinc-400">—</span>`}
             </td>
             <td class="whitespace-nowrap px-4 py-2.5 font-mono text-zinc-700 dark:text-zinc-300">${report ? escapeHtml(report.tanggal_formatted) : '—'}</td>
@@ -185,7 +209,7 @@ window.initHoQrScanner = function initHoQrScanner(config) {
         };
 
         const reportHtml = report
-            ? `<div style="margin-top:8px;font-size:12px;color:#52525b;"><strong>${escapeHtml(report.store_call)}</strong> (${escapeHtml(report.kode_toko)}) &middot; ${escapeHtml(report.tanggal_formatted)}<br>Saldo Akhir: <strong>${escapeHtml(formatRp(report.saldo_akhir))}</strong></div>`
+            ? `<div style="margin-top:8px;font-size:12px;color:#52525b;">${report.kode ? `<div style="font-family:monospace;font-weight:700;margin-bottom:2px;">${escapeHtml(report.kode)}</div>` : ''}<strong>${escapeHtml(report.store_call)}</strong> (${escapeHtml(report.kode_toko)}) &middot; ${escapeHtml(report.tanggal_formatted)}<br>Saldo Akhir: <strong>${escapeHtml(formatRp(report.saldo_akhir))}</strong></div>`
             : '';
 
         window.Swal.fire({
@@ -204,13 +228,13 @@ window.initHoQrScanner = function initHoQrScanner(config) {
         });
     }
 
-    async function submitPayload(rawPayload, source) {
-        const cleaned = String(rawPayload || '').trim();
-        if (!cleaned || inFlight) return;
+    async function submitKode(rawKode, source) {
+        const cleaned = String(rawKode || '').trim();
+        if (!cleaned || inFlight) return false;
 
         inFlight = true;
         try {
-            const resp = await fetch(endpoint, {
+            const resp = await fetch(approveEndpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -218,7 +242,7 @@ window.initHoQrScanner = function initHoQrScanner(config) {
                     'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
                 },
-                body: JSON.stringify({ payload: cleaned, source }),
+                body: JSON.stringify({ kode: cleaned, source }),
             });
 
             let data = {};
@@ -233,7 +257,7 @@ window.initHoQrScanner = function initHoQrScanner(config) {
                 const rateMsg = data.message || 'Batas kecepatan scan tercapai. Tunggu sebentar.';
                 showBanner('invalid', 'TERLALU BANYAK PERMINTAAN', rateMsg, null);
                 showScanPopup('invalid', 'Terlalu Banyak Permintaan', rateMsg, null, source);
-                return;
+                return false;
             }
 
             const status = data.status || 'invalid';
@@ -242,37 +266,146 @@ window.initHoQrScanner = function initHoQrScanner(config) {
                 already_approved: 'SUDAH DISETUJUI / SUDAH DISCAN',
                 not_closed: 'DITOLAK — BELUM TUTUP LAPORAN',
                 setoran_belum_disetujui: 'DITOLAK — SETORAN LABA BELUM DISETUJUI AREA MANAGER',
-                invalid: 'QR TIDAK VALID / TIDAK DITEMUKAN',
+                invalid: 'KODE TIDAK VALID / TIDAK DITEMUKAN',
             };
             const popupTitleMap = {
-                success: 'Scan Berhasil!',
+                success: 'Persetujuan Berhasil!',
                 already_approved: 'Sudah Disetujui / Sudah Discan',
                 not_closed: 'Belum Tutup Laporan',
                 setoran_belum_disetujui: 'Setoran Laba Belum Disetujui',
-                invalid: 'QR Tidak Valid',
+                invalid: 'Kode Tidak Valid',
             };
 
-            const msgText = data.message || 'QR tidak valid.';
+            const msgText = data.message || 'Kode laporan tidak valid.';
             playBeep(status);
             showBanner(status, titleMap[status] || titleMap.invalid, msgText, data.report || null);
             showScanPopup(status, popupTitleMap[status] || popupTitleMap.invalid, msgText, data.report || null, source);
 
-            // Bila barcode sudah pernah disetujui/discan sebelumnya (`already_approved`),
+            // Bila laporan sudah pernah disetujui sebelumnya (`already_approved`),
             // cukup tampilkan notifikasi tanpa menambah baris log scan baru.
             if (status !== 'already_approved') {
                 appendSessionHistory(status, msgText, data.report || null, source);
             }
+
+            return status === 'success' || status === 'already_approved';
         } catch (_networkErr) {
             playBeep('invalid');
-            const netMsg = 'Gagal menghubungi server. Periksa koneksi lalu coba pindai ulang.';
+            const netMsg = 'Gagal menghubungi server. Periksa koneksi lalu coba ulang.';
             showBanner('invalid', 'GANGGUAN JARINGAN', netMsg, null);
             showScanPopup('invalid', 'Gangguan Jaringan', netMsg, null, source);
+            return false;
         } finally {
             inFlight = false;
             if (source === 'usb' && usbInput) {
                 usbInput.value = '';
                 usbInput.focus();
             }
+        }
+    }
+
+    function renderManualPreview(report) {
+        if (!manualPreview || !report) return;
+        verifiedManualKode = report.kode || '';
+
+        if (manualPreviewKode) manualPreviewKode.textContent = report.kode || '-';
+        if (manualPreviewToko) manualPreviewToko.textContent = `${report.store_call} (${report.kode_toko}) · ${report.nama_area}`;
+        if (manualPreviewTanggalTutup) manualPreviewTanggalTutup.textContent = `${report.tanggal_formatted} · ${report.status_tutup_label}`;
+        if (manualPreviewSaldoAkhir) manualPreviewSaldoAkhir.textContent = formatRp(report.saldo_akhir);
+        if (manualPreviewSetorNominal) {
+            manualPreviewSetorNominal.textContent = report.has_setor_laba ? formatRp(report.setor_laba_mkl) : 'Rp 0 (Tidak ada)';
+        }
+        if (manualPreviewSetorStatus) manualPreviewSetorStatus.textContent = report.setor_laba_approval_label || '-';
+        if (manualPreviewHqStatus) {
+            manualPreviewHqStatus.textContent = report.is_hq_approved
+                ? `Laporan Selesai (${report.hq_approved_name || 'HO'}${report.hq_approved_at_formatted ? ' · ' + report.hq_approved_at_formatted : ''})`
+                : 'Belum Disetujui HO';
+        }
+        if (manualPreviewDetailLink && report.detail_url) {
+            manualPreviewDetailLink.setAttribute('href', report.detail_url);
+        }
+
+        if (manualPreviewStatusBadge) {
+            manualPreviewStatusBadge.textContent = report.status_label || '-';
+            manualPreviewStatusBadge.className = 'inline-flex w-fit items-center rounded-md px-2.5 py-1 text-[11px] font-semibold text-white';
+            if (report.is_hq_approved) {
+                manualPreviewStatusBadge.classList.add('bg-emerald-600');
+            } else if (report.can_approve) {
+                manualPreviewStatusBadge.classList.add('bg-amber-500');
+            } else if (report.status_tutup === 'closed') {
+                manualPreviewStatusBadge.classList.add('bg-sky-600');
+            } else {
+                manualPreviewStatusBadge.classList.add('bg-rose-600');
+            }
+        }
+
+        if (btnConfirmManualApprove) {
+            btnConfirmManualApprove.disabled = !report.can_approve;
+            btnConfirmManualApprove.textContent = report.is_hq_approved
+                ? 'Sudah Laporan Selesai'
+                : (report.can_approve ? 'Setujui Laporan' : 'Belum Memenuhi Syarat');
+        }
+
+        manualPreview.classList.remove('hidden');
+    }
+
+    async function lookupManualKode(rawKode) {
+        const cleaned = String(rawKode || '').replace(/\s+/g, '').toUpperCase();
+        if (!cleaned || inFlight || !lookupEndpoint) return;
+
+        if (manualKodeInput) {
+            manualKodeInput.value = cleaned;
+        }
+
+        inFlight = true;
+        if (btnLookupManual) btnLookupManual.disabled = true;
+
+        try {
+            const resp = await fetch(lookupEndpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ kode: cleaned }),
+            });
+
+            let data = {};
+            try {
+                data = await resp.json();
+            } catch (_err) {
+                data = { status: 'invalid', message: 'Terjadi kesalahan saat membaca respons lookup.' };
+            }
+
+            if (resp.status === 429) {
+                clearManualPreview(false);
+                const rateMsg = data.message || 'Batas kecepatan pemeriksaan kode tercapai. Tunggu sebentar.';
+                playBeep('invalid');
+                showBanner('invalid', 'TERLALU BANYAK PERMINTAAN', rateMsg, null);
+                showScanPopup('invalid', 'Terlalu Banyak Permintaan', rateMsg, null, 'manual');
+                return;
+            }
+
+            if (resp.ok && data.status === 'found' && data.report) {
+                renderManualPreview(data.report);
+                if (resultBanner) resultBanner.classList.add('hidden');
+            } else {
+                clearManualPreview(false);
+                const errMsg = data.message || 'Kode laporan tidak valid atau dokumen laporan tidak ditemukan.';
+                playBeep('invalid');
+                showBanner('invalid', 'KODE TIDAK VALID / TIDAK DITEMUKAN', errMsg, null);
+                showScanPopup('invalid', 'Kode Tidak Valid', errMsg, null, 'manual');
+            }
+        } catch (_netErr) {
+            clearManualPreview(false);
+            const netMsg = 'Gagal menghubungi server. Periksa koneksi lalu coba ulang.';
+            playBeep('invalid');
+            showBanner('invalid', 'GANGGUAN JARINGAN', netMsg, null);
+            showScanPopup('invalid', 'Gangguan Jaringan', netMsg, null, 'manual');
+        } finally {
+            inFlight = false;
+            if (btnLookupManual) btnLookupManual.disabled = false;
         }
     }
 
@@ -284,7 +417,7 @@ window.initHoQrScanner = function initHoQrScanner(config) {
             const val = usbInput.value.trim();
             usbInput.value = '';
             if (val) {
-                submitPayload(val, 'usb');
+                submitKode(val, 'usb');
             }
             usbInput.focus();
         });
@@ -301,23 +434,45 @@ window.initHoQrScanner = function initHoQrScanner(config) {
         });
     }
 
-    // 2. Manual Fallback Form
+    // 2. Manual Fallback Form (Langkah 1: Lookup, Langkah 2: Setujui)
+    if (manualKodeInput) {
+        manualKodeInput.addEventListener('input', () => {
+            const pos = manualKodeInput.selectionStart;
+            const upper = manualKodeInput.value.toUpperCase();
+            if (manualKodeInput.value !== upper) {
+                manualKodeInput.value = upper;
+                if (typeof pos === 'number') {
+                    manualKodeInput.setSelectionRange(pos, pos);
+                }
+            }
+            if (verifiedManualKode && upper.replace(/\s+/g, '') !== verifiedManualKode) {
+                clearManualPreview(false);
+            }
+        });
+    }
+
     if (manualForm) {
         manualForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            let payload = manualPayloadInput ? manualPayloadInput.value.trim() : '';
-            if (!payload && manualIdInput && manualTokenInput) {
-                const idVal = manualIdInput.value.trim();
-                const tokVal = manualTokenInput.value.trim();
-                if (idVal && tokVal) {
-                    payload = `MKLR1|${idVal}|${tokVal}`;
-                }
+            const kodeVal = manualKodeInput ? manualKodeInput.value : '';
+            if (!kodeVal.trim()) return;
+            lookupManualKode(kodeVal);
+        });
+    }
+
+    if (btnConfirmManualApprove) {
+        btnConfirmManualApprove.addEventListener('click', async () => {
+            if (!verifiedManualKode) return;
+            const ok = await submitKode(verifiedManualKode, 'manual');
+            if (ok) {
+                clearManualPreview(true);
             }
-            if (!payload) return;
-            submitPayload(payload, 'manual');
-            if (manualPayloadInput) manualPayloadInput.value = '';
-            if (manualIdInput) manualIdInput.value = '';
-            if (manualTokenInput) manualTokenInput.value = '';
+        });
+    }
+
+    if (btnCancelManualPreview) {
+        btnCancelManualPreview.addEventListener('click', () => {
+            clearManualPreview(true);
         });
     }
 
@@ -360,11 +515,11 @@ window.initHoQrScanner = function initHoQrScanner(config) {
                 if (code && code.data) {
                     const now = Date.now();
                     const decoded = code.data.trim();
-                    const isDebounced = (decoded === lastDecodedPayload) && ((now - lastDecodedAt) < CAMERA_DEBOUNCE_MS);
+                    const isDebounced = (decoded === lastDecodedKode) && ((now - lastDecodedAt) < CAMERA_DEBOUNCE_MS);
                     if (!isDebounced && !inFlight) {
-                        lastDecodedPayload = decoded;
+                        lastDecodedKode = decoded;
                         lastDecodedAt = now;
-                        submitPayload(decoded, 'camera');
+                        submitKode(decoded, 'camera');
                     }
                 }
             }

@@ -9,6 +9,7 @@ use App\Models\NotaItem;
 use App\Models\NotaPenjualan;
 use App\Models\Product;
 use App\Services\GuardTransaksiHarian;
+use App\Services\StoreStaffAreaService;
 use App\Services\SupervisorAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,8 @@ class NotaController extends Controller
 {
     public function __construct(
         protected SupervisorAuthService $supervisorAuth,
-        protected GuardTransaksiHarian $guardTransaksi
+        protected GuardTransaksiHarian $guardTransaksi,
+        protected StoreStaffAreaService $staffAreaService,
     ) {}
 
     /**
@@ -99,12 +101,20 @@ class NotaController extends Controller
 
                 $bayarNominal = (float) ($request->bayar_nominal ?? 0);
                 $kembalian = max(0, round($bayarNominal - $grandTotal, 2));
+                $kasirName = trim((string) $request->kasir) ?: ($user?->username ?? 'Kasir');
+                $kasirNip = $this->staffAreaService->resolveKasirNip(
+                    $laporan->kode_toko,
+                    $kasirName,
+                    $request->input('kasir_nip'),
+                    $user?->nip_kpltoko
+                );
 
                 $nota = NotaPenjualan::create([
                     'laporan_harian_id' => $laporan->id,
                     'kode_nota' => $kodeNota,
                     'status' => 'pending',
-                    'kasir' => trim((string) $request->kasir) ?: ($user?->username ?? 'Kasir'),
+                    'kasir' => $kasirName,
+                    'kasir_nip' => $kasirNip,
                     'sales' => trim((string) $request->sales),
                     'kepala_toko' => $request->kepala_toko,
                     'bayar_nominal' => $bayarNominal,
@@ -339,5 +349,69 @@ class NotaController extends Controller
             'approved_by' => $user->nama,
             'approved_at' => $nota->approved_at ? $nota->approved_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i'),
         ]);
+    }
+
+    /**
+     * Void / hapus nota penjualan (hanya status pending, hari ini & laporan open).
+     * Memanggil `batal(external_ref_id)` ke Portal WAMB; penolakan 409 (ReqGroup sudah diproses)
+     * ditampilkan sebagai pesan informatif dan TIDAK memblokir void nota.
+     */
+    public function destroy(Request $request, int|string $id): JsonResponse|RedirectResponse
+    {
+        $nota = NotaPenjualan::with(['laporanHarian', 'items'])->findOrFail($id);
+        $laporan = $nota->laporanHarian;
+
+        // IDOR Check: Pastikan nota milik toko yang sedang aktif di session
+        $currentStore = session('kode_toko') ?? Auth::guard('makelaran')->user()?->kode_toko;
+        if (! $laporan || ! $currentStore || $laporan->kode_toko !== $currentStore) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak: Anda tidak memiliki wewenang untuk nota toko ini.',
+                ], 403);
+            }
+            abort(403, 'Akses ditolak: Anda tidak memiliki wewenang untuk nota toko ini.');
+        }
+
+        if ($nota->isApproved()) {
+            $msg = 'Nota yang sudah disetujui tidak dapat dibatalkan.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
+        $guard = $this->guardTransaksi->checkWriteAllowed($laporan, 'hapus_nota');
+        if (! $guard['allowed']) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $guard['message'],
+                ], $guard['status']);
+            }
+
+            return back()->with('error', $guard['message']);
+        }
+
+        $kodeNota = $nota->kode_nota;
+
+        DB::connection('db_makelaran')->transaction(function () use ($nota): void {
+            $nota->delete();
+        });
+
+        LaporanHarian::recalculateCascadeSaldo($laporan->tanggal, $laporan->kode_toko);
+
+        $message = "Nota {$kodeNota} berhasil dibatalkan.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()->route('harian.index', ['tanggal' => $laporan->tanggal->format('Y-m-d')])
+            ->with('success', $message);
     }
 }

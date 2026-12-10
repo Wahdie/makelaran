@@ -357,6 +357,7 @@ class AdminLaporanHierarchyService
 
             $days[] = [
                 'id' => $day['id'],
+                'kode' => $day['kode'] ?? null,
                 'tanggal' => $day['tanggal'],
                 'tanggal_formatted' => $tanggalFormatted,
                 'tanggal_raw' => $tanggalRaw,

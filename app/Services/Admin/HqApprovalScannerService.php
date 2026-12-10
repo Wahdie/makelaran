@@ -4,23 +4,24 @@ namespace App\Services\Admin;
 
 use App\Models\AdminUser;
 use App\Models\LaporanHarian;
-use App\Services\DocumentSecurityService;
+use App\Models\SetoranLabaApproval;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Layanan Scanner Persetujuan HO & Pembatalan Persetujuan HO (Paket 4).
+ * Layanan Scanner Persetujuan HO & Pembatalan Persetujuan HO menggunakan Kode Laporan permanen.
  *
  * Aturan ketat:
  * - Persetujuan hanya sah bila: status `closed`, `hq_approved_at` null, DAN `setor_laba_mkl == 0` atau sudah `approved` oleh Admin Area.
- * - Idempotent: scan ulang pada laporan yang sudah disetujui mengembalikan `already_approved` beserta nama & waktu penyetuju.
- * - Anti-enumerasi: payload tidak valid, ID tidak ada, atau token salah mengembalikan respons `invalid` yang SERAGAM.
+ * - Idempotent: scan/submit ulang pada laporan yang sudah disetujui mengembalikan `already_approved` beserta nama & waktu penyetuju.
+ * - Anti-enumerasi: format kode tidak valid maupun kode tidak ditemukan mengembalikan respons `invalid` yang SERAGAM.
+ * - Lookup manual bersifat read-only dan tidak mengubah status laporan maupun approval apa pun.
  * - Pembatalan persetujuan hanya Super Admin, wajib alasan, mengosongkan `hq_approved_*`, dan dicatat ke `admin_audit_logs`.
  */
 class HqApprovalScannerService
 {
-    public const UNIFORM_INVALID_MESSAGE = 'QR tidak valid atau dokumen laporan tidak ditemukan.';
+    public const UNIFORM_INVALID_MESSAGE = 'Kode laporan tidak valid atau dokumen laporan tidak ditemukan.';
 
     public function __construct(
         protected StoreAreaService $storeAreaService,
@@ -28,7 +29,72 @@ class HqApprovalScannerService
     ) {}
 
     /**
-     * Proses payload QR hasil scan (kamera / USB / manual) untuk menyetujui laporan harian.
+     * Pencarian baca-saja laporan harian berdasarkan Kode Laporan untuk pratinjau input manual.
+     *
+     * @return array{
+     *     http_status: int,
+     *     body: array{
+     *         success: bool,
+     *         status: 'found'|'invalid',
+     *         message: string,
+     *         report: ?array<string, mixed>
+     *     }
+     * }
+     */
+    public function lookupByKode(AdminUser $admin, string $rawKode, Request $request): array
+    {
+        $normalized = LaporanHarian::normalizeInputKode($rawKode);
+
+        if ($normalized === null) {
+            $this->auditLogger->log(
+                action: 'hq_scan_lookup_invalid',
+                request: $request,
+                admin: $admin,
+                targetType: 'scanner',
+                targetId: null,
+                metadata: [
+                    'reason' => 'malformed_kode',
+                    'kode_input_sha256' => hash('sha256', trim($rawKode)),
+                ]
+            );
+
+            return $this->uniformInvalidResponse();
+        }
+
+        /** @var LaporanHarian|null $laporan */
+        $laporan = LaporanHarian::with('setoranLabaApproval')
+            ->where('kode', $normalized)
+            ->first();
+
+        if (! $laporan) {
+            $this->auditLogger->log(
+                action: 'hq_scan_lookup_invalid',
+                request: $request,
+                admin: $admin,
+                targetType: 'scanner',
+                targetId: null,
+                metadata: [
+                    'reason' => 'not_found',
+                    'kode' => $normalized,
+                ]
+            );
+
+            return $this->uniformInvalidResponse();
+        }
+
+        return [
+            'http_status' => 200,
+            'body' => [
+                'success' => true,
+                'status' => 'found',
+                'message' => 'Dokumen laporan ditemukan. Periksa ringkasan sebelum menyetujui.',
+                'report' => $this->buildLookupSummary($laporan),
+            ],
+        ];
+    }
+
+    /**
+     * Proses Kode Laporan (kamera / USB / manual) untuk menyetujui laporan harian.
      *
      * @return array{
      *     http_status: int,
@@ -40,11 +106,11 @@ class HqApprovalScannerService
      *     }
      * }
      */
-    public function approveFromQr(AdminUser $admin, string $rawPayload, string $source, Request $request): array
+    public function approveByKode(AdminUser $admin, string $rawKode, string $source, Request $request): array
     {
-        $parsed = DocumentSecurityService::parseQrPayload($rawPayload);
+        $normalized = LaporanHarian::normalizeInputKode($rawKode);
 
-        if ($parsed === null) {
+        if ($normalized === null) {
             $this->auditLogger->log(
                 action: 'hq_scan_invalid',
                 request: $request,
@@ -53,26 +119,25 @@ class HqApprovalScannerService
                 targetId: null,
                 metadata: [
                     'source' => $source,
-                    'reason' => 'malformed_payload',
-                    'payload_sha256' => hash('sha256', trim($rawPayload)),
+                    'reason' => 'malformed_kode',
+                    'kode_input_sha256' => hash('sha256', trim($rawKode)),
                 ]
             );
 
             return $this->uniformInvalidResponse();
         }
 
-        $outcome = DB::connection('db_makelaran')->transaction(function () use ($parsed, $admin): array {
+        $outcome = DB::connection('db_makelaran')->transaction(function () use ($normalized, $admin): array {
             /** @var LaporanHarian|null $laporan */
-            $laporan = LaporanHarian::where('id', $parsed['id'])
+            $laporan = LaporanHarian::where('kode', $normalized)
                 ->lockForUpdate()
                 ->first();
 
-            // Token salah dan laporan tidak ditemukan WAJIB memberi respons seragam (anti-enumerasi)
-            if (! $laporan || ! DocumentSecurityService::verifyToken($laporan, $parsed['token'])) {
+            if (! $laporan) {
                 return [
                     'status' => 'invalid',
-                    'reason' => $laporan ? 'token_mismatch' : 'not_found',
-                    'laporan' => $laporan,
+                    'reason' => 'not_found',
+                    'laporan' => null,
                 ];
             }
 
@@ -116,11 +181,11 @@ class HqApprovalScannerService
                 action: 'hq_scan_invalid',
                 request: $request,
                 admin: $admin,
-                targetType: 'laporan_harian',
-                targetId: $parsed['id'],
+                targetType: 'scanner',
+                targetId: null,
                 metadata: [
                     'source' => $source,
-                    'format' => $parsed['format'],
+                    'kode' => $normalized,
                     'reason' => $outcome['reason'],
                 ]
             );
@@ -141,7 +206,7 @@ class HqApprovalScannerService
                 targetId: $laporan->id,
                 metadata: [
                     'source' => $source,
-                    'format' => $parsed['format'],
+                    'kode' => $laporan->kode,
                     'kode_toko' => $laporan->kode_toko,
                     'tanggal' => $laporan->tanggal->format('Y-m-d'),
                 ]
@@ -167,7 +232,7 @@ class HqApprovalScannerService
                 targetId: $laporan->id,
                 metadata: [
                     'source' => $source,
-                    'format' => $parsed['format'],
+                    'kode' => $laporan->kode,
                     'kode_toko' => $laporan->kode_toko,
                     'tanggal' => $laporan->tanggal->format('Y-m-d'),
                     'hq_approved_by' => $laporan->hq_approved_by,
@@ -198,7 +263,7 @@ class HqApprovalScannerService
                 targetId: $laporan->id,
                 metadata: [
                     'source' => $source,
-                    'format' => $parsed['format'],
+                    'kode' => $laporan->kode,
                     'kode_toko' => $laporan->kode_toko,
                     'tanggal' => $laporan->tanggal->format('Y-m-d'),
                     'setor_laba_mkl' => (float) $laporan->setor_laba_mkl,
@@ -226,7 +291,7 @@ class HqApprovalScannerService
             targetId: $laporan->id,
             metadata: [
                 'source' => $source,
-                'format' => $parsed['format'],
+                'kode' => $laporan->kode,
                 'kode_toko' => $laporan->kode_toko,
                 'tanggal' => $laporan->tanggal->format('Y-m-d'),
                 'saldo_akhir' => $reportSummary['saldo_akhir'],
@@ -264,6 +329,7 @@ class HqApprovalScannerService
             }
 
             $previousMeta = [
+                'kode' => $lap->kode,
                 'kode_toko' => $lap->kode_toko,
                 'tanggal' => $lap->tanggal->format('Y-m-d'),
                 'previous_hq_approved_by' => $lap->hq_approved_by,
@@ -323,6 +389,7 @@ class HqApprovalScannerService
 
         return [
             'id' => (int) $laporan->id,
+            'kode' => (string) $laporan->kode,
             'kode_toko' => (string) $laporan->kode_toko,
             'store_call' => (string) ($store['store_call'] ?? $laporan->kode_toko),
             'nama_area' => (string) ($store['nama_area'] ?? '-'),
@@ -335,5 +402,40 @@ class HqApprovalScannerService
                 : null,
             'detail_url' => route('admin.laporan.show', $laporan->id),
         ];
+    }
+
+    /**
+     * Ringkasan lengkap khusus endpoint lookup sebelum persetujuan manual.
+     *
+     * @return array<string, mixed>
+     */
+    protected function buildLookupSummary(LaporanHarian $laporan): array
+    {
+        $base = $this->buildReportSummary($laporan);
+        $hasSetor = $laporan->hasSetorLaba();
+        $approvalStatus = $laporan->setorLabaApprovalStatus();
+
+        $approvalLabel = match (true) {
+            ! $hasSetor => 'Tidak Ada Setoran Laba',
+            $approvalStatus === SetoranLabaApproval::STATUS_APPROVED => 'Disetujui Admin Area',
+            $approvalStatus === SetoranLabaApproval::STATUS_REJECTED => 'Ditolak Admin Area',
+            default => 'Menunggu Persetujuan Admin Area',
+        };
+
+        $isClosed = $laporan->isClosed();
+        $isHqApproved = $laporan->isHqApproved();
+        $canApprove = $isClosed && ! $isHqApproved && (! $hasSetor || $laporan->isSetorLabaApproved());
+
+        return array_merge($base, [
+            'status_tutup' => $isClosed ? 'closed' : 'open',
+            'status_tutup_label' => $isClosed ? 'Sudah Tutup Laporan' : 'Belum Tutup Laporan',
+            'has_setor_laba' => $hasSetor,
+            'setor_laba_mkl' => (float) $laporan->setor_laba_mkl,
+            'setor_laba_approval_status' => $approvalStatus,
+            'setor_laba_approval_label' => $approvalLabel,
+            'is_hq_approved' => $isHqApproved,
+            'status_label' => $laporan->statusLabel(),
+            'can_approve' => $canApprove,
+        ]);
     }
 }

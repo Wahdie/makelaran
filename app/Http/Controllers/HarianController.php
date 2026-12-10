@@ -9,7 +9,6 @@ use App\Models\LaporanHarian;
 use App\Models\Pembelian;
 use App\Models\SetoranLabaApproval;
 use App\Services\Admin\AdminAuditLogger;
-use App\Services\DocumentSecurityService;
 use App\Services\GuardTransaksiHarian;
 use App\Services\LaporanSyncService;
 use App\Services\StoreStaffAreaService;
@@ -114,7 +113,7 @@ class HarianController extends Controller
 
                 $saldoAwal = $prevLaporan ? $prevLaporan->hitungSaldoAkhir() : 0;
 
-                $laporan = LaporanHarian::firstOrCreate(
+                $laporan = LaporanHarian::firstOrCreateWithKode(
                     [
                         'tanggal' => $tanggal,
                         'kode_toko' => $kodeToko,
@@ -210,7 +209,8 @@ class HarianController extends Controller
         $setorLabaGuard = $laporan->exists
             ? $this->guardTransaksi->checkWriteAllowed($laporan, 'edit_field', 'setor_laba_mkl')
             : ['allowed' => false];
-        $canEditSetorLaba = (bool) ($setorLabaGuard['allowed'] ?? false);
+        $canEditSetorLaba = (bool) ($setorLabaGuard['allowed'] ?? false)
+            && $existingMonthlySetorLaba === null;
         $canAjukanUlangSetoran = $laporan->exists
             && $this->guardTransaksi->isAllowedSetorLabaCorrection($laporan)
             && $laporan->hasSetorLaba();
@@ -305,6 +305,7 @@ class HarianController extends Controller
             $laporan->setRelation('pembelian', collect());
             $laporan->setRelation('notaPenjualan', collect());
         } else {
+            $laporan->ensureKode();
             $laporan->load(['pembelian', 'notaPenjualan.items']);
         }
 
@@ -384,10 +385,8 @@ class HarianController extends Controller
         $namaToko = session('store_call') ?? $user?->store_call ?? ('Toko '.$kodeToko);
         $kodeTokoStr = session('kode_toko_str') ?? $user?->kode_toko_str ?? $kodeToko;
 
-        // Metadata Keamanan Digital & QR Persetujuan HO (payload ringkas non-URL, tidak bergantung APP_URL)
-        $docRef = DocumentSecurityService::generateDocumentReference($laporan);
-        $token = DocumentSecurityService::generateVerificationToken($laporan);
-        $qrPayload = DocumentSecurityService::generateQrPayload($laporan);
+        // Kode permanen laporan (diisi otomatis secara lazy bila NULL) sekaligus isi QR Code polos
+        $kodeLaporan = $laporan->ensureKode();
 
         return view('harian.print_barcode', [
             'laporan' => $laporan,
@@ -397,9 +396,8 @@ class HarianController extends Controller
             'kodeTokoStr' => $kodeTokoStr,
             'namaToko' => $namaToko,
             'saldoAkhir' => $saldoAkhir,
-            'docRef' => $docRef,
-            'token' => $token,
-            'qrPayload' => $qrPayload,
+            'kodeLaporan' => $kodeLaporan,
+            'qrPayload' => $kodeLaporan,
         ]);
     }
 

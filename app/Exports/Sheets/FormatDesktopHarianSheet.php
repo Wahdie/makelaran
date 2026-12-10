@@ -15,6 +15,8 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
+
+/// Sheet awal yang disesuaikan dengan laporan excel pada app desktop sebelumnya.
 class FormatDesktopHarianSheet implements FromArray, WithStrictNullComparison, WithStyles, WithTitle
 {
     protected string $tanggal;
@@ -187,6 +189,7 @@ class FormatDesktopHarianSheet implements FromArray, WithStrictNullComparison, W
         $pushRow(['LAPORAN MAKELARAN', ''], true);
         $pushRow(['', '']);
         $pushRow(['Tanggal', $this->tanggal]);
+        $pushRow(['Kode Laporan', $laporan?->kode ?: '-']);
         $pushRow(['Toko', "{$this->kodeToko} - {$this->namaToko}"]);
         $pushRow(['', '']);
 

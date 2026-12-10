@@ -58,8 +58,6 @@ return [
 
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 
-    'document_signing_key' => env('DOCUMENT_SIGNING_KEY'),
-
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

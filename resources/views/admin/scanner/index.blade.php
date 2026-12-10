@@ -70,7 +70,7 @@
                            id="usbScannerInput"
                            autocomplete="off"
                            spellcheck="false"
-                           placeholder="Siap menerima hasil scan QR dari alat scan USB (MKLR1|id|token)..."
+                           placeholder="Siap menerima hasil scan QR dari alat scan USB (contoh: MKL-BDG261208)..."
                            class="h-11 flex-1 rounded-xl border-2 border-[#0F6E56]/50 bg-white px-4 font-mono text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#0F6E56] focus:outline-none focus:ring-4 focus:ring-[#0F6E56]/15 dark:border-emerald-500/40 dark:bg-[#161b26] dark:text-zinc-100">
                     <button type="submit"
                             class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F6E56] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#085041] cursor-pointer">
@@ -106,50 +106,84 @@
                 </div>
             </div>
 
-            {{-- Panel 3: Input Manual Cadangan --}}
+            {{-- Panel 3: Input Manual Cadangan (2 langkah: Lookup ringkasan lalu Setujui) --}}
             <div id="tabPanelManual" class="hidden space-y-4">
                 <p class="text-xs text-zinc-600 dark:text-zinc-400">
-                    Gunakan input manual apabila scanner fisik atau kamera sedang terkendala. Mendukung payload ringkas
-                    <code class="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-white/10">MKLR1|id|token</code>
-                    maupun format URL lama cetakan UAT.
+                    Gunakan input manual apabila scanner fisik atau kamera sedang terkendala. Masukkan Kode Laporan yang tercetak di bawah QR pada struk
+                    (contoh: <code class="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-white/10">MKL-BDG261208</code>), lalu periksa ringkasan sebelum menyetujui.
                 </p>
 
-                <form id="manualScannerForm" class="space-y-3">
-                    <div>
-                        <label for="manualPayloadInput" class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                            Payload QR Penuh (atau URL lama)
+                <form id="manualScannerForm" class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div class="flex-1">
+                        <label for="manualKodeInput" class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                            Kode Laporan
                         </label>
-                        <input type="text" id="manualPayloadInput" autocomplete="off"
-                               placeholder="Contoh: MKLR1|125|a1b2c3d4..."
-                               class="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 font-mono text-xs text-zinc-900 focus:border-[#0F6E56] focus:outline-none dark:border-white/10 dark:bg-[#161b26] dark:text-zinc-100">
+                        <input type="text"
+                               id="manualKodeInput"
+                               autocomplete="off"
+                               spellcheck="false"
+                               placeholder="MKL-BDG261208"
+                               class="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 font-mono text-xs uppercase text-zinc-900 focus:border-[#0F6E56] focus:outline-none dark:border-white/10 dark:bg-[#161b26] dark:text-zinc-100">
                     </div>
-
-                    <div class="text-center text-[11px] font-medium text-zinc-400">— ATAU masukkan ID &amp; Token terpisah —</div>
-
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div>
-                            <label for="manualLaporanIdInput" class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                                ID Laporan
-                            </label>
-                            <input type="number" id="manualLaporanIdInput" min="1" placeholder="125"
-                                   class="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 font-mono text-xs text-zinc-900 focus:border-[#0F6E56] focus:outline-none dark:border-white/10 dark:bg-[#161b26] dark:text-zinc-100">
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label for="manualTokenInput" class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                                Token Verifikasi (32 karakter)
-                            </label>
-                            <input type="text" id="manualTokenInput" autocomplete="off" placeholder="32 karakter hex"
-                                   class="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 font-mono text-xs text-zinc-900 focus:border-[#0F6E56] focus:outline-none dark:border-white/10 dark:bg-[#161b26] dark:text-zinc-100">
-                        </div>
-                    </div>
-
-                    <div class="flex justify-end">
-                        <button type="submit"
-                                class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-4 text-xs font-semibold text-white hover:bg-[#085041] cursor-pointer">
-                            Setujui Laporan
-                        </button>
-                    </div>
+                    <button type="submit" id="btnLookupManual"
+                            class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#0F6E56] bg-white px-4 text-xs font-semibold text-[#0F6E56] transition-colors hover:bg-[#0F6E56]/10 cursor-pointer dark:border-emerald-400 dark:bg-[#161b26] dark:text-emerald-300 dark:hover:bg-emerald-500/10">
+                        Periksa Kode Laporan
+                    </button>
                 </form>
+
+                {{-- Kartu Ringkasan Pratinjau (muncul setelah Lookup sukses) --}}
+                <div id="manualLookupPreview" class="hidden rounded-xl border border-zinc-200/90 bg-zinc-50/80 p-4 dark:border-white/10 dark:bg-[#161b26]">
+                    <div class="flex flex-col justify-between gap-3 border-b border-zinc-200/80 pb-3 sm:flex-row sm:items-center dark:border-white/10">
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Pratinjau Dokumen Laporan</div>
+                            <div id="manualPreviewKode" class="mt-0.5 font-mono text-sm font-bold text-zinc-900 dark:text-zinc-100">-</div>
+                        </div>
+                        <span id="manualPreviewStatusBadge" class="inline-flex w-fit items-center rounded-md px-2.5 py-1 text-[11px] font-semibold">-</span>
+                    </div>
+
+                    <dl class="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                        <div>
+                            <dt class="text-zinc-500 dark:text-zinc-400">Toko / Area</dt>
+                            <dd id="manualPreviewToko" class="mt-0.5 font-semibold text-zinc-900 dark:text-zinc-100">-</dd>
+                        </div>
+                        <div>
+                            <dt class="text-zinc-500 dark:text-zinc-400">Tanggal &amp; Tutup Buku</dt>
+                            <dd id="manualPreviewTanggalTutup" class="mt-0.5 font-medium text-zinc-900 dark:text-zinc-100">-</dd>
+                        </div>
+                        <div>
+                            <dt class="text-zinc-500 dark:text-zinc-400">Saldo Akhir</dt>
+                            <dd id="manualPreviewSaldoAkhir" class="mt-0.5 font-mono font-semibold text-zinc-900 dark:text-zinc-100">-</dd>
+                        </div>
+                        <div>
+                            <dt class="text-zinc-500 dark:text-zinc-400">Nominal Setor Laba</dt>
+                            <dd id="manualPreviewSetorNominal" class="mt-0.5 font-mono font-medium text-zinc-900 dark:text-zinc-100">-</dd>
+                        </div>
+                        <div>
+                            <dt class="text-zinc-500 dark:text-zinc-400">Persetujuan Admin Area</dt>
+                            <dd id="manualPreviewSetorStatus" class="mt-0.5 font-medium text-zinc-900 dark:text-zinc-100">-</dd>
+                        </div>
+                        <div>
+                            <dt class="text-zinc-500 dark:text-zinc-400">Status Laporan Selesai (HO)</dt>
+                            <dd id="manualPreviewHqStatus" class="mt-0.5 font-medium text-zinc-900 dark:text-zinc-100">-</dd>
+                        </div>
+                    </dl>
+
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 pt-3 dark:border-white/10">
+                        <a id="manualPreviewDetailLink" href="#" class="text-xs font-medium text-[#0F6E56] hover:underline dark:text-emerald-400">
+                            Lihat detail laporan &rarr;
+                        </a>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btnCancelManualPreview"
+                                    class="inline-flex h-9 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer dark:border-white/10 dark:bg-transparent dark:text-zinc-300 dark:hover:bg-white/5">
+                                Bersihkan
+                            </button>
+                            <button type="button" id="btnConfirmManualApprove"
+                                    class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F6E56] px-4 text-xs font-semibold text-white hover:bg-[#085041] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer">
+                                Setujui Laporan
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -228,6 +262,7 @@
         if (typeof window.initHoQrScanner === 'function') {
             window.initHoQrScanner({
                 approveUrl: @json(route('admin.scanner.approve')),
+                lookupUrl: @json(route('admin.scanner.lookup')),
                 csrfToken: @json(csrf_token()),
             });
         }

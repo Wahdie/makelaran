@@ -95,6 +95,7 @@ class PrintAndExportTest extends TestCase
         $firstColValues = array_map(fn ($r) => $r[0] ?? '', $desktopData);
         $this->assertEquals('LAPORAN MAKELARAN', $desktopData[0][0]);
         $this->assertContains('Tanggal', $firstColValues);
+        $this->assertContains('Kode Laporan', $firstColValues);
         $this->assertContains('Toko', $firstColValues);
         $this->assertContains('Saldo Awal', $firstColValues);
         $this->assertContains('Total Pembelian', $firstColValues);
@@ -123,6 +124,7 @@ class PrintAndExportTest extends TestCase
         $this->assertEquals('Tanggal', $rekapData[4][0]);
         $this->assertEquals('Saldo Awal (Rp)', $rekapData[4][1]);
         $this->assertEquals('Saldo Akhir (Rp)', $rekapData[4][10]);
+        $this->assertEquals('Kode Laporan', $rekapData[4][11]);
 
         // Verifikasi baris terakhir adalah TOTAL
         $lastRow = end($rekapData);
@@ -323,10 +325,23 @@ class PrintAndExportTest extends TestCase
             $this->markTestSkipped('No user found.');
         }
 
-        LaporanHarian::firstOrCreate(
+        $laporan = LaporanHarian::firstOrCreate(
             ['tanggal' => '2026-11-25', 'kode_toko' => $user->kode_toko],
             ['saldo_awal' => 0, 'status' => 'closed']
         );
+        $kodeLaporan = $laporan->ensureKode();
+
+        // Test harian.index menampilkan kode laporan
+        $responseHarian = $this->actingAs($user, 'makelaran')
+            ->withSession([
+                'kode_toko' => $user->kode_toko,
+                'nama_toko' => $user->nama_toko,
+                'kode_toko_str' => $user->kode_toko_str,
+            ])
+            ->get(route('harian.index', ['tanggal' => '2026-11-25']));
+
+        $responseHarian->assertStatus(200);
+        $responseHarian->assertSee($kodeLaporan);
 
         // Test riwayat.index
         $responseIndex = $this->actingAs($user, 'makelaran')
@@ -339,6 +354,8 @@ class PrintAndExportTest extends TestCase
 
         $responseIndex->assertStatus(200);
         $responseIndex->assertSee('(Tanpa Transaksi)');
+        $responseIndex->assertSee('KODE LAPORAN');
+        $responseIndex->assertSee($kodeLaporan);
 
         // Test riwayat.print
         $responsePrint = $this->actingAs($user, 'makelaran')
@@ -352,6 +369,8 @@ class PrintAndExportTest extends TestCase
         $responsePrint->assertStatus(200);
         $responsePrint->assertSee('(Tanpa Transaksi)');
         $responsePrint->assertSee('badge-none');
+        $responsePrint->assertSee('Kode Laporan');
+        $responsePrint->assertSee($kodeLaporan);
     }
 
     public function test_monthly_rekap_harian_sheet_includes_all_calendar_days(): void
@@ -368,6 +387,7 @@ class PrintAndExportTest extends TestCase
         $rekapData = $sheets[0]->array();
         // 5 baris header info/kolom + 31 hari + 1 baris TOTAL = 37 baris
         $this->assertCount(37, $rekapData);
+        $this->assertEquals('Kode Laporan', $rekapData[4][11]);
 
         // Periksa hari pertama (01/10/2026) dan hari terakhir (31/10/2026)
         $this->assertEquals('01/10/2026', $rekapData[5][0]);

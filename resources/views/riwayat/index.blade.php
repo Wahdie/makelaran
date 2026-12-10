@@ -12,7 +12,7 @@
 <div class="space-y-6">
 
     {{-- Header & Filter Periode --}}
-    <div class="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200/80 bg-white p-4 no-print dark:border-white/8 dark:bg-[#11151f] lg:flex-row lg:items-center">
+    <div class="mkl-panel flex flex-col justify-between gap-4 p-4 no-print lg:flex-row lg:items-center">
         <form action="{{ route('riwayat.index') }}" method="GET" class="flex flex-wrap items-center gap-2.5">
             <label for="riwayatBulan" class="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Periode rekap
@@ -61,28 +61,28 @@
 
     {{-- 4 Kartu Ringkasan Bulanan --}}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total pembelian bulan ini</div>
             <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 Rp {{ number_format($totalPembelianBulan, 0, ',', '.') }}
             </div>
         </div>
 
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total penjualan bulan ini</div>
             <div class="mt-2 text-2xl font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
                 Rp {{ number_format($totalPenjualanBulan, 0, ',', '.') }}
             </div>
         </div>
 
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Laba / rugi bersih bulan ini</div>
             <div class="mt-2 text-2xl font-medium tabular-nums {{ $totalLabaRugiBulan >= 0 ? 'text-[#0F6E56] dark:text-emerald-400' : 'text-red-600 dark:text-red-400' }}">
                 Rp {{ number_format($totalLabaRugiBulan, 0, ',', '.') }}
             </div>
         </div>
 
-        <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-white/8 dark:bg-[#11151f]">
+        <div class="mkl-panel mkl-kpi p-5">
             <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Saldo akhir periode</div>
             <div class="mt-2 text-2xl font-medium tabular-nums {{ $saldoAkhirBulan < 0 ? 'text-red-600 dark:text-red-400' : 'text-[#0F6E56] dark:text-emerald-400' }}">
                 Rp {{ number_format($saldoAkhirBulan, 0, ',', '.') }}
@@ -91,21 +91,22 @@
     </div>
 
     {{-- Tabel Rincian Per Hari --}}
-    <div class="rounded-xl border border-zinc-200 bg-white dark:border-[#1e2433] dark:bg-[#11151f]">
-        <div class="flex items-center justify-between rounded-t-xl border-b border-zinc-200 px-5 py-3.5 dark:border-[#1e2433]">
-            <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+    <div class="mkl-panel">
+        <div class="mkl-panel-head flex items-center justify-between px-5 py-3.5">
+            <h2 class="text-sm font-semibold">
                 Rincian Per Hari
             </h2>
-            <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+            <span class="font-mono text-xs opacity-80">
                 {{ count($dailySummaries) }} hari tercatat
             </span>
         </div>
 
         <div class="sticky-table-wrap rounded-b-xl">
-            <table class="w-full border-collapse text-left text-xs">
-                <thead>
-                    <tr class="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-600 whitespace-nowrap dark:border-[#1e2433] dark:bg-[#151a26] dark:text-zinc-400">
+            <table class="mkl-tbl w-full border-collapse text-left text-xs">
+                <thead class="mkl-tbl-head">
+                    <tr class="text-[11px] font-semibold whitespace-nowrap">
                         <th class="px-3 py-3">TANGGAL</th>
+                        <th class="px-3 py-3">KODE LAPORAN</th>
                         <th class="px-3 py-3 text-right">SALDO AWAL</th>
                         <th class="px-3 py-3 text-right">PINJAM KASIR</th>
                         <th class="px-3 py-3 text-right">TAMBAH MODAL</th>
@@ -119,7 +120,7 @@
                         <th class="w-32 px-3 py-3 text-center no-print">AKSI</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-200 tabular-nums text-xs dark:divide-[#1e2433]">
+                <tbody class="mkl-tbl-body tabular-nums text-xs">
                     @forelse(array_reverse($dailySummaries) as $summary)
                         <tr class="whitespace-nowrap hover:bg-zinc-50 dark:hover:bg-[#161b26] {{ empty($summary['has_activity']) ? 'bg-zinc-50 text-zinc-500 dark:bg-[#0e121b]' : '' }}">
                             <td class="px-3 py-2.5 font-mono font-medium text-zinc-900 dark:text-zinc-100">
@@ -127,6 +128,9 @@
                                 @if(empty($summary['has_activity']))
                                     <span class="ml-1.5 font-sans text-[11px] font-normal text-zinc-400">(Tanpa Transaksi)</span>
                                 @endif
+                            </td>
+                            <td class="px-3 py-2.5 font-mono text-xs {{ ! empty($summary['kode']) ? 'text-zinc-700 dark:text-zinc-300' : 'text-zinc-400' }}">
+                                {{ $summary['kode'] ?? '-' }}
                             </td>
                             <td class="px-3 py-2.5 text-right text-zinc-700 dark:text-zinc-300">
                                 {{ number_format($summary['saldo_awal'], 0, ',', '.') }}
@@ -185,7 +189,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12" class="px-4 py-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                            <td colspan="13" class="px-4 py-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
                                 @if(!empty($isBeforeSystemStart) && !empty($firstReportDate))
                                     Belum ada laporan harian pada periode <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $namaBulan[$bulan] }} {{ $tahun }}</span> karena sistem mulai digunakan di toko ini pada tanggal <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $firstReportDate }}</span>.
                                 @else

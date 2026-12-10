@@ -156,7 +156,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#fafafa] text-zinc-900 font-sans antialiased dark:bg-[#0b0e14] dark:text-zinc-100">
+<body class="min-h-screen flex flex-col mkl-page-bg text-zinc-900 font-sans antialiased dark:text-zinc-100">
 
     {{-- Top Bar & Navigasi Toko --}}
     <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white no-print [transform:translateZ(0)] dark:border-[#1e2433] dark:bg-[#0f131c]">

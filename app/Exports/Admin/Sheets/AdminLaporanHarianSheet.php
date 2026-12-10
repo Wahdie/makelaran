@@ -59,6 +59,7 @@ class AdminLaporanHarianSheet implements FromArray, ShouldAutoSize, WithStrictNu
                 'Saldo Akhir (Rp)',
                 'Status',
                 'Penutup',
+                'Kode Laporan',
             ],
         ];
 
@@ -80,6 +81,7 @@ class AdminLaporanHarianSheet implements FromArray, ShouldAutoSize, WithStrictNu
                 (float) $item['saldo_akhir'],
                 ! empty($item['is_hq_approved']) ? 'Laporan Selesai' : ($item['status'] === 'closed' ? 'Tutup Laporan' : 'Open'),
                 $item['closed_by_name'] ?: '-',
+                $item['kode'] ?: '-',
             ];
         }
 
@@ -101,6 +103,7 @@ class AdminLaporanHarianSheet implements FromArray, ShouldAutoSize, WithStrictNu
             '',
             '',
             $tot['jumlah_nota'].' nota',
+            '',
         ];
 
         $this->rowCount = count($rows);
@@ -115,7 +118,7 @@ class AdminLaporanHarianSheet implements FromArray, ShouldAutoSize, WithStrictNu
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         $sheet->getStyle('A2:A3')->getFont()->setSize(10)->setColor(new Color('FF475569'));
 
-        $sheet->getStyle('A5:P5')->applyFromArray([
+        $sheet->getStyle('A5:Q5')->applyFromArray([
             'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF'], 'size' => 11],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF0F6E56']],
             'alignment' => [
@@ -130,13 +133,14 @@ class AdminLaporanHarianSheet implements FromArray, ShouldAutoSize, WithStrictNu
             $sheet->getStyle("A6:A{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("C6:C{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("O6:O{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("Q6:Q{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            $sheet->getStyle("A{$lastRow}:P{$lastRow}")->applyFromArray([
+            $sheet->getStyle("A{$lastRow}:Q{$lastRow}")->applyFromArray([
                 'font' => ['bold' => true, 'color' => ['argb' => 'FF085041']],
                 'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFE1F5EE']],
             ]);
 
-            $sheet->getStyle("A5:P{$lastRow}")->applyFromArray([
+            $sheet->getStyle("A5:Q{$lastRow}")->applyFromArray([
                 'borders' => [
                     'allBorders' => [
                         'borderStyle' => Border::BORDER_THIN,

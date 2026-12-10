@@ -362,6 +362,7 @@
             <tr>
                 <th style="width: 32px;">No</th>
                 <th class="text-left" style="width: 78px;">Tanggal</th>
+                <th class="text-left" style="width: 94px;">Kode Laporan</th>
                 <th>Saldo Awal</th>
                 <th>Pinjam Kasir</th>
                 <th>Tambah Modal</th>
@@ -405,6 +406,7 @@
                             <span style="font-size: 8px; font-weight: normal; color: #94a3b8; font-style: italic;">(Tanpa Transaksi)</span>
                         @endif
                     </td>
+                    <td class="text-left" style="font-family: monospace; font-size: 9px; white-space: nowrap; color: #334155;">{{ $item['kode'] ?? '-' }}</td>
                     <td>Rp {{ number_format($item['saldo_awal'], 0, ',', '.') }}</td>
                     <td>{{ $item['pinjam_kasir'] > 0 ? 'Rp ' . number_format($item['pinjam_kasir'], 0, ',', '.') : '-' }}</td>
                     <td>{{ $item['tambah_modal'] > 0 ? 'Rp ' . number_format($item['tambah_modal'], 0, ',', '.') : '-' }}</td>
@@ -429,7 +431,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="13" style="text-align: center; padding: 20px; color: #64748b;">
+                    <td colspan="14" style="text-align: center; padding: 20px; color: #64748b;">
                         Belum ada data transaksi harian untuk periode ini.
                     </td>
                 </tr>
@@ -438,7 +440,7 @@
         @if(count($dailySummaries) > 0)
             <tfoot>
                 <tr>
-                    <td colspan="2" class="text-left" style="font-weight: 800;">TOTAL BULANAN</td>
+                    <td colspan="3" class="text-left" style="font-weight: 800;">TOTAL BULANAN</td>
                     <td>-</td>
                     <td>{{ $totPinjam > 0 ? 'Rp ' . number_format($totPinjam, 0, ',', '.') : '-' }}</td>
                     <td>{{ $totTambah > 0 ? 'Rp ' . number_format($totTambah, 0, ',', '.') : '-' }}</td>

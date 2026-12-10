@@ -195,7 +195,7 @@
                     </svg>
                     <input type="search"
                            id="searchDayTable"
-                           placeholder="Cari tanggal, status, atau petugas..."
+                           placeholder="Cari kode, tanggal, status, atau petugas..."
                            autocomplete="off"
                            class="h-9 w-full rounded-lg border border-zinc-200 bg-white pr-3 pl-8 text-xs text-zinc-800 placeholder-zinc-400 focus:border-[#0F6E56] focus:outline-none focus:ring-2 focus:ring-[#0F6E56]/20 dark:border-white/10 dark:bg-[#161b26] dark:text-zinc-100">
                 </div>
@@ -208,6 +208,7 @@
                 <thead class="border-b border-zinc-200/80 bg-zinc-50 text-zinc-600 dark:border-white/8 dark:bg-[#151a26] dark:text-zinc-400">
                     <tr>
                         <th class="px-4 py-3 font-semibold">Tanggal</th>
+                        <th class="px-4 py-3 font-semibold">Kode Laporan</th>
                         <th class="px-4 py-3 text-right font-semibold">Saldo Awal</th>
                         <th class="px-4 py-3 text-right font-semibold">Pembelian</th>
                         <th class="px-4 py-3 text-right font-semibold">Penjualan</th>
@@ -223,6 +224,7 @@
                         @php
                             $rowMuted = in_array($day['status_key'], ['no_tx', 'before_system'], true);
                             $searchTokens = implode(' ', array_filter([
+                                $day['kode'] ?? '',
                                 $day['tanggal_formatted'],
                                 $day['tanggal_raw'],
                                 $day['status_label'],
@@ -237,6 +239,9 @@
                             data-search="{{ strtolower($searchTokens) }}">
                             <td class="whitespace-nowrap px-4 py-3 font-mono {{ $rowMuted ? 'text-zinc-500 dark:text-zinc-400' : 'font-semibold text-zinc-900 dark:text-zinc-100' }}">
                                 {{ $day['tanggal_formatted'] }}
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-[11px] {{ ! empty($day['kode']) ? 'font-medium text-zinc-700 dark:text-zinc-300' : 'text-zinc-400 dark:text-zinc-500' }}">
+                                {{ $day['kode'] ?: '—' }}
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">
                                 Rp {{ number_format($day['saldo_awal'], 0, ',', '.') }}
@@ -305,19 +310,19 @@
                                             @if(($day['setor_laba_approval_status'] ?? '') === 'approved')
                                                 <div class="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
                                                     <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"></span>
-                                                    <span class="text-zinc-400 dark:text-zinc-500">Area Mgr:</span>
+                                                    <span class="text-zinc-400 dark:text-zinc-500">Adm Area:</span>
                                                     <span class="font-medium">{{ $day['setor_laba_decided_name'] ?: 'Disetujui' }}</span>
                                                 </div>
                                             @elseif(($day['setor_laba_approval_status'] ?? '') === 'rejected')
                                                 <div class="flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
                                                     <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"></span>
-                                                    <span class="text-zinc-400 dark:text-zinc-500">Area Mgr:</span>
+                                                    <span class="text-zinc-400 dark:text-zinc-500">Adm Area:</span>
                                                     <span class="font-medium">{{ $day['setor_laba_decided_name'] ?: 'Ditolak' }} (Ditolak)</span>
                                                 </div>
                                             @else
                                                 <div class="flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
                                                     <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500"></span>
-                                                    <span class="text-zinc-400 dark:text-zinc-500">Area Mgr:</span>
+                                                    <span class="text-zinc-400 dark:text-zinc-500">Adm Area:</span>
                                                     <span>Menunggu</span>
                                                 </div>
                                             @endif
@@ -355,7 +360,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
+                            <td colspan="10" class="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
                                 Belum ada hari untuk periode ini.
                             </td>
                         </tr>

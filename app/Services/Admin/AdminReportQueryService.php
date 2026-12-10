@@ -923,6 +923,7 @@ class AdminReportQueryService
             $like = '%'.$search.'%';
             $q->where(function ($sub) use ($like, $matchingSearchStoreCodes) {
                 $sub->where('laporan_harian.kode_toko', 'like', $like)
+                    ->orWhere('laporan_harian.kode', 'like', $like)
                     ->orWhere('laporan_harian.tanggal', 'like', $like)
                     ->orWhere('laporan_harian.status', 'like', $like)
                     ->orWhere('laporan_harian.closed_by_name', 'like', $like);
@@ -1316,6 +1317,8 @@ class AdminReportQueryService
         if (! $laporan) {
             return null;
         }
+
+        $laporan->ensureKode();
 
         $totalPembelian = (float) $laporan->pembelian->sum('harga_total');
         $totalPenjualan = (float) $laporan->notaPenjualan->sum(fn ($nota) => (float) $nota->items->sum('total'));
@@ -1799,6 +1802,7 @@ class AdminReportQueryService
                 $like = '%'.$search.'%';
                 $q->where(function ($sub) use ($like, $matchingSearchStoreCodes) {
                     $sub->where('laporan_harian.kode_toko', 'like', $like)
+                        ->orWhere('laporan_harian.kode', 'like', $like)
                         ->orWhere('laporan_harian.tanggal', 'like', $like)
                         ->orWhere('laporan_harian.status', 'like', $like)
                         ->orWhere('laporan_harian.closed_by_name', 'like', $like);
@@ -1962,6 +1966,7 @@ class AdminReportQueryService
 
         return [
             'id' => (int) $lap->id,
+            'kode' => $lap->kode ?: null,
             'tanggal' => $tanggalCarbon->format('Y-m-d'),
             'tanggal_formatted' => $tanggalCarbon->format('d/m/Y'),
             'kode_toko' => $kodeToko,

@@ -18,7 +18,7 @@ class ScannerApproveRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'payload' => ['required', 'string', 'max:512'],
+            'kode' => ['required', 'string', 'max:100'],
             'source' => ['nullable', 'string', 'in:camera,usb,manual'],
         ];
     }
@@ -29,8 +29,8 @@ class ScannerApproveRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'payload.required' => 'Isi QR Code wajib diisi.',
-            'payload.max' => 'Format QR Code tidak valid.',
+            'kode.required' => 'Kode laporan wajib diisi.',
+            'kode.max' => 'Format kode laporan tidak valid.',
         ];
     }
 }

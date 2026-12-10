@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class LaporanHarian extends Model
@@ -17,6 +18,9 @@ class LaporanHarian extends Model
 
     protected $table = 'laporan_harian';
 
+    /** @var array<string, string> */
+    protected static array $storePrefixCache = [];
+
     protected $fillable = [
         'tanggal',
         'saldo_awal',
@@ -26,6 +30,7 @@ class LaporanHarian extends Model
         'setor_modal_mkl',
         'pembulatan',
         'kode_toko',
+        'kode',
         'created_by',
         'status',
         'kasir_verified_at',
@@ -344,5 +349,241 @@ class LaporanHarian extends Model
 
             $runningSaldo = $lap->hitungSaldoAkhir();
         }
+    }
+
+    /**
+     * Hook model untuk menerbitkan `kode` otomatis saat creating dan menjaga immutability saat updating.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (LaporanHarian $model): void {
+            if (empty($model->kode) && ! empty($model->kode_toko) && ! empty($model->tanggal)) {
+                $model->kode = self::generateKodeFor((string) $model->kode_toko, $model->tanggal);
+            }
+        });
+
+        static::updating(function (LaporanHarian $model): void {
+            $originalKode = $model->getOriginal('kode');
+            if (! empty($originalKode) && $model->kode !== $originalKode) {
+                $model->kode = $originalKode;
+            }
+        });
+    }
+
+    /**
+     * Normalisasi prefix kode toko: prioritas `kode_toko_str` (3 huruf nota), fallback `store_call`, lalu `kode_toko`.
+     */
+    public static function normalizeStorePrefix(?string $kodeTokoStr, ?string $storeCall = null, ?string $fallbackKodeToko = null): string
+    {
+        foreach ([$kodeTokoStr, $storeCall, $fallbackKodeToko] as $candidate) {
+            $norm = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $candidate))) ?? '';
+            if ($norm !== '') {
+                return substr($norm, 0, 24);
+            }
+        }
+
+        return 'TOKO';
+    }
+
+    /**
+     * Muat batch `kode_toko_str` (dan fallback `store_call`) dari db_wamb.store ke cache memori per-request/command.
+     *
+     * @param  array<int, string>  $kodeTokos
+     */
+    public static function preloadStorePrefixes(array $kodeTokos): void
+    {
+        $missing = [];
+        foreach ($kodeTokos as $kode) {
+            $k = trim((string) $kode);
+            if ($k !== '' && ! array_key_exists($k, self::$storePrefixCache)) {
+                $missing[$k] = true;
+            }
+        }
+
+        if (empty($missing)) {
+            return;
+        }
+
+        try {
+            $rows = DB::connection('db_wamb')
+                ->table('store')
+                ->whereIn('kode_toko', array_keys($missing))
+                ->get(['kode_toko', 'kode_toko_str', 'store_call']);
+
+            foreach ($rows as $row) {
+                $kt = trim((string) $row->kode_toko);
+                self::$storePrefixCache[$kt] = self::normalizeStorePrefix($row->kode_toko_str, $row->store_call, $kt);
+            }
+        } catch (\Throwable) {
+            // Biarkan fallback kode_toko jika db_wamb tidak tersedia di unit test terisolasi
+        }
+
+        foreach (array_keys($missing) as $kt) {
+            if (! array_key_exists($kt, self::$storePrefixCache)) {
+                self::$storePrefixCache[$kt] = self::normalizeStorePrefix(null, null, $kt);
+            }
+        }
+    }
+
+    public static function clearStorePrefixCache(): void
+    {
+        self::$storePrefixCache = [];
+    }
+
+    public static function resolveStorePrefixForKodeToko(string $kodeToko): string
+    {
+        $k = trim($kodeToko);
+        if ($k === '') {
+            return 'TOKO';
+        }
+
+        if (! array_key_exists($k, self::$storePrefixCache)) {
+            self::preloadStorePrefixes([$k]);
+        }
+
+        return self::$storePrefixCache[$k] ?? self::normalizeStorePrefix(null, null, $k);
+    }
+
+    public static function formatKodeFromPrefix(string $normalizedPrefix, Carbon|string $tanggal): string
+    {
+        $cDate = $tanggal instanceof Carbon ? $tanggal : Carbon::parse((string) $tanggal);
+
+        return 'MKL-'.$normalizedPrefix.$cDate->format('ymd');
+    }
+
+    /**
+     * Hasilkan kode laporan unik dengan format MKL-{KODE_TOKO_STR}{YYMMDD} (+ suffix jika ada bentrokan).
+     */
+    public static function generateKodeFor(
+        string $kodeToko,
+        Carbon|string $tanggal,
+        ?string $rawKodeTokoStr = null,
+        ?string $rawStoreCall = null,
+        ?int $ignoreId = null
+    ): string {
+        $prefix = ($rawKodeTokoStr !== null || $rawStoreCall !== null)
+            ? self::normalizeStorePrefix($rawKodeTokoStr, $rawStoreCall, $kodeToko)
+            : self::resolveStorePrefixForKodeToko($kodeToko);
+
+        $base = self::formatKodeFromPrefix($prefix, $tanggal);
+        $candidate = $base;
+        $suffix = 1;
+
+        while (self::where('kode', $candidate)
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $suffix++;
+            $suffixStr = '-'.$suffix;
+            $maxBase = 40 - strlen($suffixStr);
+            $candidate = substr($base, 0, $maxBase).$suffixStr;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * Normalisasi input kode laporan dari Scanner / form manual (trim, hapus spasi, uppercase).
+     */
+    public static function normalizeInputKode(?string $raw): ?string
+    {
+        $clean = preg_replace('/\s+/', '', strtoupper(trim((string) $raw))) ?? '';
+        if ($clean === '' || strlen($clean) > 40) {
+            return null;
+        }
+
+        if (! preg_match('/^MKL-[A-Z0-9]{1,28}\d{6}(?:-\d+)?$/', $clean)) {
+            return null;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * firstOrCreate yang tahan race condition pada constraint unik (tanggal+kode_toko & kode).
+     *
+     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $values
+     */
+    public static function firstOrCreateWithKode(array $attributes, array $values = []): self
+    {
+        try {
+            return self::firstOrCreate($attributes, $values);
+        } catch (UniqueConstraintViolationException) {
+            $existing = self::where('tanggal', $attributes['tanggal'])
+                ->where('kode_toko', $attributes['kode_toko'])
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            $merged = array_merge($attributes, $values);
+            $merged['kode'] = self::generateKodeFor(
+                (string) $merged['kode_toko'],
+                $merged['tanggal']
+            );
+
+            return self::create($merged);
+        }
+    }
+
+    /**
+     * Pastikan baris laporan memiliki kode permanen (lazy backfill saat cetak barcode / scanner).
+     */
+    public function ensureKode(): string
+    {
+        if (! empty($this->kode)) {
+            return (string) $this->kode;
+        }
+
+        if (! $this->exists) {
+            $this->kode = self::generateKodeFor((string) $this->kode_toko, $this->tanggal);
+
+            return (string) $this->kode;
+        }
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $candidate = self::generateKodeFor(
+                (string) $this->kode_toko,
+                $this->tanggal,
+                ignoreId: (int) $this->id
+            );
+
+            try {
+                DB::connection($this->getConnectionName())
+                    ->table($this->getTable())
+                    ->where('id', $this->id)
+                    ->where(function ($q): void {
+                        $q->whereNull('kode')->orWhere('kode', '');
+                    })
+                    ->update(['kode' => $candidate]);
+
+                $freshKode = DB::connection($this->getConnectionName())
+                    ->table($this->getTable())
+                    ->where('id', $this->id)
+                    ->value('kode');
+
+                if (! empty($freshKode)) {
+                    $this->kode = (string) $freshKode;
+                    $this->syncOriginalAttribute('kode');
+
+                    return (string) $this->kode;
+                }
+            } catch (UniqueConstraintViolationException) {
+                $freshKode = DB::connection($this->getConnectionName())
+                    ->table($this->getTable())
+                    ->where('id', $this->id)
+                    ->value('kode');
+
+                if (! empty($freshKode)) {
+                    $this->kode = (string) $freshKode;
+                    $this->syncOriginalAttribute('kode');
+
+                    return (string) $this->kode;
+                }
+            }
+        }
+
+        throw new \RuntimeException("Gagal menerbitkan kode unik untuk laporan_harian #{$this->id}.");
     }
 }

@@ -30,9 +30,9 @@
             </div>
 
             <!-- Tabel Item Nota (Scrollable max-h-[300px]) -->
-            <div class="border border-gray-200 rounded-md overflow-hidden max-h-[300px] overflow-y-auto">
-                <table class="w-full text-left text-xs border-collapse">
-                    <thead class="bg-[#0F6E56] text-white font-medium uppercase tracking-wider sticky top-0 z-10">
+            <div class="border border-slate-300 dark:border-slate-700 rounded-md overflow-hidden max-h-[300px] overflow-y-auto">
+                <table class="mkl-tbl w-full text-left text-xs border-collapse">
+                    <thead class="mkl-tbl-head font-semibold uppercase tracking-wider sticky top-0 z-10">
                         <tr>
                             <th class="py-2.5 px-3">Nama Barang</th>
                             <th class="py-2.5 px-3 text-center">Qty</th>
@@ -40,20 +40,20 @@
                             <th class="py-2.5 px-3 text-right">Total</th>
                         </tr>
                     </thead>
-                    <tbody id="detail_items_body" class="divide-y divide-gray-100 bg-white tabular-nums">
+                    <tbody id="detail_items_body" class="mkl-tbl-body mkl-tbl-zebra bg-white dark:bg-[#0f172a] tabular-nums">
                     </tbody>
-                    <tfoot class="bg-gray-50 border-t border-gray-200 font-medium text-xs sticky bottom-0">
+                    <tfoot class="mkl-tbl-foot font-medium text-xs sticky bottom-0">
                         <tr>
-                            <td colspan="3" class="py-2 px-3 text-gray-700">Total Keseluruhan</td>
-                            <td id="detail_total_amount" class="py-2 px-3 text-right text-sm font-semibold text-[#0F6E56] tabular-nums"></td>
+                            <td colspan="3" class="py-2 px-3">Total Keseluruhan</td>
+                            <td id="detail_total_amount" class="py-2 px-3 text-right text-sm font-semibold text-[#0F6E56] dark:text-emerald-400 tabular-nums"></td>
                         </tr>
                         <tr>
-                            <td colspan="3" class="py-1.5 px-3 text-gray-600">Uang Diterima / Dibayar</td>
-                            <td id="detail_bayar_nominal" class="py-1.5 px-3 text-right text-gray-800 font-medium tabular-nums"></td>
+                            <td colspan="3" class="py-1.5 px-3 opacity-85">Uang Diterima / Dibayar</td>
+                            <td id="detail_bayar_nominal" class="py-1.5 px-3 text-right font-medium tabular-nums"></td>
                         </tr>
                         <tr>
-                            <td colspan="3" class="py-1.5 px-3 text-gray-600">Kembalian</td>
-                            <td id="detail_kembalian" class="py-1.5 px-3 text-right font-semibold text-[#0F6E56] tabular-nums"></td>
+                            <td colspan="3" class="py-1.5 px-3 opacity-85">Kembalian</td>
+                            <td id="detail_kembalian" class="py-1.5 px-3 text-right font-semibold text-[#0F6E56] dark:text-emerald-400 tabular-nums"></td>
                         </tr>
                     </tfoot>
                 </table>

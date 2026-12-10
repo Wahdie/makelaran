@@ -9,7 +9,7 @@
 @endphp
 
 @section('page_title', 'Detail laporan harian')
-@section('page_subtitle', $store['store_call'].' ('.$store['kode_toko'].') · '.$store['nama_area'].' · '.$tanggalFormatted)
+@section('page_subtitle', ($laporan->kode ? $laporan->kode.' · ' : '').$store['store_call'].' ('.$store['kode_toko'].') · '.$store['nama_area'].' · '.$tanggalFormatted)
 
 @section('content')
 <div class="space-y-6">
@@ -38,7 +38,7 @@
                 </a>
             @endif
             <span class="text-zinc-300 dark:text-zinc-700">/</span>
-            <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">#{{ $laporan->id }}</span>
+            <span class="font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-200">{{ $laporan->kode ?: '#'.$laporan->id }}</span>
 
             {{-- Status Laporan --}}
             @if($laporan->isHqApproved())

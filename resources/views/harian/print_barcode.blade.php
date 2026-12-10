@@ -161,11 +161,13 @@
 
         .barcode-ref {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: bold;
-            letter-spacing: 2px;
+            letter-spacing: 0.6px;
             text-align: center;
-            margin-top: 3px;
+            word-break: break-all;
+            margin-top: 4px;
+            color: #000;
         }
 
         .meta-grid {
@@ -223,15 +225,6 @@
             font-size: 9.5px;
         }
 
-        .token-info {
-            text-align: center;
-            font-size: 8.5px;
-            font-weight: bold;
-            color: #333;
-            letter-spacing: 0.5px;
-            margin: 6px 0 2px;
-        }
-
         .footer {
             text-align: center;
             font-size: 8px;
@@ -262,14 +255,15 @@
 
     <div class="double-line"></div>
 
-    <!-- QR CODE PERSETUJUAN HO (PAYLOAD RINGKAS NON-URL) -->
+    <!-- QR CODE PERSETUJUAN HO (BERISI KODE LAPORAN POLOS) -->
     <div class="qr-main-box">
         <div class="qr-caption">QR PERSETUJUAN LAPORAN (HO)</div>
         <div class="qr-container-wrap">
             <div id="qrcode"></div>
         </div>
+        <div class="barcode-ref" id="kodeLaporanText">{{ $kodeLaporan ?? $laporan->kode }}</div>
         <div style="font-size: 8.5px; color: #444; margin-top: 3px;">
-            Pindai melalui tab Scanner pada Dashboard Admin (Akunting HO)
+            Pindai atau masukkan kode melalui Scanner Dashboard Admin (Akunting HO)
         </div>
     </div>
 
@@ -310,11 +304,6 @@
             <div>Waktu: {{ $laporan->closed_at ? $laporan->closed_at->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB' : '-' }}</div>
         </div>
     </div>
-
-    <!-- TOKEN KEAMANAN -->
-    {{-- <div class="token-info">
-        TOKEN: {{ $token }}
-    </div> --}}
 
     <!-- FOOTER -->
     <div class="footer">

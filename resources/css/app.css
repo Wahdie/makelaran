@@ -410,6 +410,139 @@ header.sticky {
     box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
+/* =========================================================================
+ * STORE / CASHIER THEME TOKENS & REUSABLE PANEL / TABLE CLASSES
+ * Scoped via .mkl-* classes so Admin Dashboard & Print views remain untouched.
+ * ========================================================================= */
+:root {
+    --mkl-page-bg: #ffffff;
+    --mkl-panel-bg: #ffffff;
+    --mkl-panel-border: #cbd5e1;
+    --mkl-panel-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
+
+    /* Unified panel header strip */
+    --mkl-strip-bg: #eef6f3;
+    --mkl-strip-border: #cbd5e1;
+    --mkl-strip-text: #064e3b;
+
+    /* Unified KPI top accent (brand green) */
+    --mkl-kpi-accent: #0F6E56;
+
+    /* Unified table header: Admin brand deep green (#0F6E56) + white text (~6.1:1 WCAG AA) */
+    --mkl-th-bg: #0F6E56;
+    --mkl-th-text: #ffffff;
+    --mkl-th-border: #085041;
+
+    /* Rows, zebra & totals */
+    --mkl-row-divider: #e2e8f0;
+    --mkl-row-hover: #f1f5f9;
+    --mkl-row-zebra: #f8fafc;
+    --mkl-foot-bg: #f1f5f9;
+    --mkl-foot-text: #0f172a;
+    --mkl-foot-border: #cbd5e1;
+}
+
+.dark {
+    --mkl-page-bg: #0b0e14;
+    --mkl-panel-bg: #111622;
+    --mkl-panel-border: rgba(148, 163, 184, 0.22);
+    --mkl-panel-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.45), 0 1px 3px -1px rgba(0, 0, 0, 0.35);
+
+    --mkl-strip-bg: #13221d;
+    --mkl-strip-border: rgba(148, 163, 184, 0.22);
+    --mkl-strip-text: #d1fae5;
+
+    --mkl-kpi-accent: #10b981;
+
+    --mkl-th-bg: #064e3b;
+    --mkl-th-text: #ffffff;
+    --mkl-th-border: #059669;
+
+    --mkl-row-divider: rgba(148, 163, 184, 0.14);
+    --mkl-row-hover: rgba(148, 163, 184, 0.08);
+    --mkl-row-zebra: rgba(148, 163, 184, 0.04);
+    --mkl-foot-bg: #182030;
+    --mkl-foot-text: #f8fafc;
+    --mkl-foot-border: rgba(148, 163, 184, 0.25);
+}
+
+.mkl-page-bg {
+    background-color: var(--mkl-page-bg);
+}
+
+.mkl-panel {
+    background-color: var(--mkl-panel-bg);
+    border: 1px solid var(--mkl-panel-border);
+    border-radius: 0.75rem;
+    box-shadow: var(--mkl-panel-shadow);
+}
+
+.mkl-panel-head {
+    border-top-left-radius: calc(0.75rem - 1px);
+    border-top-right-radius: calc(0.75rem - 1px);
+    background-color: var(--mkl-strip-bg);
+    border-bottom: 1px solid var(--mkl-strip-border);
+    color: var(--mkl-strip-text);
+}
+
+.mkl-kpi {
+    border-top: 3px solid var(--mkl-kpi-accent);
+}
+
+.mkl-tbl {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.mkl-tbl-head,
+.mkl-tbl-head th,
+.sticky-table-wrap > table > thead.mkl-tbl-head,
+.sticky-table-wrap > table > thead.mkl-tbl-head th {
+    background-color: var(--mkl-th-bg);
+    color: var(--mkl-th-text);
+    box-shadow: inset 0 -2px 0 var(--mkl-th-border);
+}
+
+.mkl-tbl-body > tr {
+    border-bottom: 1px solid var(--mkl-row-divider);
+    transition: background-color 120ms ease;
+}
+
+.mkl-tbl-body > tr:last-child {
+    border-bottom: 0;
+}
+
+.mkl-tbl-body > tr:hover {
+    background-color: var(--mkl-row-hover);
+}
+
+.mkl-tbl-zebra > tr:nth-child(even) {
+    background-color: var(--mkl-row-zebra);
+}
+
+.mkl-tbl-zebra > tr:nth-child(even):hover {
+    background-color: var(--mkl-row-hover);
+}
+
+.mkl-tbl-foot,
+.mkl-tbl-foot td,
+.mkl-tbl-foot th {
+    background-color: var(--mkl-foot-bg);
+    color: var(--mkl-foot-text);
+    border-top: 1.5px solid var(--mkl-foot-border);
+}
+
+@media print {
+    .mkl-page-bg {
+        background-color: #ffffff !important;
+    }
+
+    .mkl-panel {
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+    }
+}
+
 /* DataTables sticky header (kontrol atas & pagination tetap di luar area scroll tabel) */
 .dt-sticky-table div.dt-container .dt-layout-row.dt-layout-table {
     max-height: max(20rem, min(72vh, calc(100vh - 13rem)));

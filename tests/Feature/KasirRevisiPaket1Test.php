@@ -525,6 +525,102 @@ class KasirRevisiPaket1Test extends TestCase
         $resAll->assertDontSee('BARANG_RAHASIA_TOKO_LAIN_A11');
     }
 
+    public function test_a11_tab_detail_item_defaults_to_today_and_supports_daily_and_date_range_filters(): void
+    {
+        $user = $this->getTestUser();
+        if (! $user) {
+            $this->markTestSkipped('No user found.');
+        }
+
+        $tokoA = $user->kode_toko;
+        $tokoB = '98/98';
+
+        $today = Carbon::today();
+        $tglToday = $today->format('Y-m-d');
+        $tglYesterday = $today->copy()->subDay()->format('Y-m-d');
+        $tglThreeDaysAgo = $today->copy()->subDays(3)->format('Y-m-d');
+
+        $createItem = function (string $kodeToko, string $tanggal, string $kodeNota, string $namaBarang, float $total): void {
+            $lap = LaporanHarian::firstOrCreate(
+                ['tanggal' => $tanggal, 'kode_toko' => $kodeToko],
+                ['saldo_awal' => 0, 'status' => 'closed']
+            );
+            $nota = NotaPenjualan::create([
+                'laporan_harian_id' => $lap->id,
+                'kode_nota' => $kodeNota,
+                'kasir' => 'Kasir Uji',
+                'sales' => 'Sales Uji',
+                'status' => 'approved',
+            ]);
+            NotaItem::create([
+                'nota_penjualan_id' => $nota->id,
+                'kode_barang' => 'KD-'.substr($kodeNota, -4),
+                'nama_barang' => $namaBarang,
+                'qty' => 1,
+                'harga_satuan' => $total,
+                'total' => $total,
+            ]);
+        };
+
+        $createItem($tokoA, $tglToday, 'DTL-HARI-001', 'ITEM_DETAIL_HARI_INI', 10000);
+        $createItem($tokoA, $tglYesterday, 'DTL-KMRN-002', 'ITEM_DETAIL_KEMARIN', 20000);
+        $createItem($tokoA, $tglThreeDaysAgo, 'DTL-3HR-003', 'ITEM_DETAIL_TIGA_HARI_LALU', 30000);
+        $createItem($tokoB, $tglToday, 'DTL-LAIN-999', 'ITEM_DETAIL_TOKO_LAIN_HARI_INI', 99000);
+
+        // 1. Default (tanpa parameter) -> hanya tampilkan item HARI INI milik toko sendiri
+        $resDefault = $this->actingAs($user, 'makelaran')
+            ->withSession(['kode_toko' => $tokoA])
+            ->get(route('detail-item.index'));
+
+        $resDefault->assertStatus(200);
+        $resDefault->assertSee('ITEM_DETAIL_HARI_INI');
+        $resDefault->assertDontSee('ITEM_DETAIL_KEMARIN');
+        $resDefault->assertDontSee('ITEM_DETAIL_TIGA_HARI_LALU');
+        $resDefault->assertDontSee('ITEM_DETAIL_TOKO_LAIN_HARI_INI');
+
+        // 2. Filter harian tanggal kemarin -> hanya item kemarin
+        $resHarian = $this->actingAs($user, 'makelaran')
+            ->withSession(['kode_toko' => $tokoA])
+            ->get(route('detail-item.index', [
+                'mode' => 'harian',
+                'tanggal' => $tglYesterday,
+            ]));
+
+        $resHarian->assertStatus(200);
+        $resHarian->assertSee('ITEM_DETAIL_KEMARIN');
+        $resHarian->assertDontSee('ITEM_DETAIL_HARI_INI');
+        $resHarian->assertDontSee('ITEM_DETAIL_TIGA_HARI_LALU');
+
+        // 3. Filter rentang waktu (kemarin s/d hari ini) -> item kemarin + hari ini, tanpa 3 hari lalu & tanpa toko lain
+        $resRentang = $this->actingAs($user, 'makelaran')
+            ->withSession(['kode_toko' => $tokoA])
+            ->get(route('detail-item.index', [
+                'mode' => 'rentang',
+                'tanggal_mulai' => $tglYesterday,
+                'tanggal_selesai' => $tglToday,
+            ]));
+
+        $resRentang->assertStatus(200);
+        $resRentang->assertSee('ITEM_DETAIL_HARI_INI');
+        $resRentang->assertSee('ITEM_DETAIL_KEMARIN');
+        $resRentang->assertDontSee('ITEM_DETAIL_TIGA_HARI_LALU');
+        $resRentang->assertDontSee('ITEM_DETAIL_TOKO_LAIN_HARI_INI');
+
+        // 4. Filter rentang waktu terbalik (mulai > selesai) otomatis dinormalisasi agar tetap menampilkan rentang valid
+        $resReversed = $this->actingAs($user, 'makelaran')
+            ->withSession(['kode_toko' => $tokoA])
+            ->get(route('detail-item.index', [
+                'mode' => 'rentang',
+                'tanggal_mulai' => $tglToday,
+                'tanggal_selesai' => $tglThreeDaysAgo,
+            ]));
+
+        $resReversed->assertStatus(200);
+        $resReversed->assertSee('ITEM_DETAIL_HARI_INI');
+        $resReversed->assertSee('ITEM_DETAIL_KEMARIN');
+        $resReversed->assertSee('ITEM_DETAIL_TIGA_HARI_LALU');
+    }
+
     public function test_a12_past_date_writes_rejected_while_closing_flow_allowed(): void
     {
         $user = $this->getTestUser();

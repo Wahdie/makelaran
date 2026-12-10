@@ -146,9 +146,9 @@
                 </div>
 
                 <!-- Tabel Tunggal Konsisten (Scrollable max-h-[220px]) -->
-                <div class="border border-gray-200 rounded-md overflow-hidden max-h-[220px] overflow-y-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead class="bg-[#0F6E56] text-white font-medium uppercase tracking-wider sticky top-0 z-10">
+                <div class="border border-slate-300 dark:border-slate-700 rounded-md overflow-hidden max-h-[220px] overflow-y-auto">
+                    <table class="mkl-tbl w-full text-left border-collapse text-xs">
+                        <thead class="mkl-tbl-head font-semibold uppercase tracking-wider sticky top-0 z-10">
                             <tr>
                                 <th class="py-2.5 px-3 w-10 text-center">NO</th>
                                 <th class="py-2.5 px-3">BARANG</th>
@@ -159,7 +159,7 @@
                                 <th class="py-2.5 px-3 text-center w-12">#</th>
                             </tr>
                         </thead>
-                        <tbody id="nota_items_table_body" class="divide-y divide-gray-100 bg-white">
+                        <tbody id="nota_items_table_body" class="mkl-tbl-body mkl-tbl-zebra bg-white dark:bg-[#0f172a]">
                             <tr id="empty_nota_row">
                                 <td colspan="7" class="py-8 text-center text-gray-400 italic">
                                     No data available in table
